@@ -30,7 +30,7 @@ The real estate downturn is creating more distressed inventory, but most of it i
 | Cook County, IL | High volume, overlapping city/county jurisdictions — dedup at scale |
 | Maricopa County, AZ | Annual lien-auction model distinct from judicial foreclosure — a different legal process type |
 | A rural Colorado county | PDF-only, non-tabular public notices — OCR/PDF extraction on messy source data |
-| Melrose, MA and nearby Middlesex towns | Small-town, fragmented-source case already piloted by hand — a known-good answer to test the agent against |
+| Middlesex County, MA (all 54 municipalities; originally the Melrose pilot) | Small-town, fragmented-source case already piloted by hand — a known-good answer to test the agent against |
 
 The Melrose pilot already surfaced findings the agent needs to handle: the auctioneer calendars (Bay State Auction, Harmon Law, Paul E. Saperstein Co.) were reliable; Melrose itself publishes no tax-title list online; a public-notice keyword search came back empty for a town with no active filings; and listing aggregators were wrong on 2 of 2 spot-checked Melrose addresses, still showing resolved sales as active auctions.
 
@@ -106,9 +106,11 @@ A lead inherits High or Medium confidence directly from a High- or Medium-tier s
 2. **v0.5 (shipped 2026-12-10, real status below)** — automated 2 of the 3 planned auctioneer
    sources end to end; the third is a known limitation, not silently faked:
    - **Bay State Auction** (baystateauction.com) — working. Deterministic parser reads the
-     server-rendered `var Auctions = [...]` JS array on the MA auctions page; filters to Melrose
-     and nearby Middlesex towns (Malden, Medford, Stoneham, Wakefield, Reading, North Reading,
-     Saugus, Everett, Tyngsborough, etc.) and to any Middlesex South/North registry reference.
+     server-rendered `var Auctions = [...]` JS array on the MA auctions page; filters to all 54
+     Middlesex County municipalities and to any Middlesex South/North registry reference.
+     **Geography update (WAY-31/WAY-59):** the target geography is now all of Middlesex County,
+     MA (list: https://www.sec.state.ma.us/divisions/cis/county-list.htm), defined solely in
+     `src/lib/geography.ts`. Saugus was dropped because it is in Essex County.
    - **Paul E. Saperstein Co.** — working, but at **pesco.com**, not saperstein.com (that domain
      now 301-redirects to an unrelated photography business and is dead). Deterministic HTML
      parser (cheerio) reads the real-estate auction calendar page. Registry book/page is not

@@ -7,7 +7,7 @@
 // pipeline logs "source unreachable, skipped" on every run.
 //
 // Future work: if the site becomes reachable, implement a parser for its foreclosure sale
-// calendar here (filter to the v0.5 towns / Middlesex registries like the other sources).
+// calendar here (filter to Middlesex County towns / Middlesex registries like the other sources).
 
 import type { SourceResult } from "../types";
 import { fetchText } from "./http";

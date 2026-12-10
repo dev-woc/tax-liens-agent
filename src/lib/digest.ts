@@ -10,11 +10,10 @@
 
 import { getPool } from "./db";
 import { describeChange, saleDateLabel, streetTown } from "./format";
-import { TARGET_TOWNS } from "./normalize";
+import { GEOGRAPHY_LABEL, MIDDLESEX_SOURCE_URL } from "./geography";
 import type { LeadRow, StatusHistoryRow } from "./types";
 import type { SourceSummary } from "./pipeline";
 
-export const GEOGRAPHY_LABEL = "Melrose and nearby Middlesex towns";
 
 export interface Digest {
   since: string;
@@ -76,7 +75,7 @@ export async function buildDigest(opts: { since?: Date } = {}): Promise<Digest> 
   lines.push(`# Distressed-property digest — ${GEOGRAPHY_LABEL}`);
   lines.push("");
   lines.push(
-    `_Generated ${generatedAt.toISOString()} · changes since ${since.toISOString()} · towns: ${TARGET_TOWNS.join(", ")} (+ any Middlesex South/North registry filings)_`,
+    `_Generated ${generatedAt.toISOString()} · changes since ${since.toISOString()} · area: all 54 Middlesex County municipalities (+ any Middlesex South/North registry filings) — list: ${MIDDLESEX_SOURCE_URL}_`,
   );
   lines.push("");
 

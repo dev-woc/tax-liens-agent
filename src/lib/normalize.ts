@@ -1,23 +1,5 @@
 // Normalization helpers: towns, addresses, dedup fingerprints, dates, money.
 
-/** v0.5 geography: Melrose, MA and nearby Middlesex-area towns. */
-export const TARGET_TOWNS = [
-  "Melrose",
-  "Malden",
-  "Medford",
-  "Stoneham",
-  "Wakefield",
-  "Reading",
-  "North Reading",
-  "Saugus",
-  "Everett",
-] as const;
-
-/** Registry districts whose filings count as "in area" even if the town is not listed above. */
-export const TARGET_REGISTRIES = ["MIDDLESEX SOUTH", "MIDDLESEX NORTH"] as const;
-
-const TARGET_TOWN_SET = new Set(TARGET_TOWNS.map((t) => t.toLowerCase()));
-
 export function collapseWs(s: string): string {
   return s.replace(/\s+/g, " ").trim();
 }
@@ -28,16 +10,6 @@ export function normalizeTown(raw: string): string {
   return collapseWs(noParen)
     .toLowerCase()
     .replace(/\b([a-z])/g, (m) => m.toUpperCase());
-}
-
-export function isTargetTown(town: string): boolean {
-  return TARGET_TOWN_SET.has(normalizeTown(town).toLowerCase());
-}
-
-export function isTargetRegistry(registryRef: string | null | undefined): boolean {
-  if (!registryRef) return false;
-  const up = registryRef.toUpperCase();
-  return TARGET_REGISTRIES.some((r) => up.includes(r));
 }
 
 /** Display form of a street: whitespace-collapsed, trailing punctuation stripped. */

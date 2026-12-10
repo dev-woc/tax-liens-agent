@@ -24,13 +24,13 @@ import {
   cleanStreet,
   collapseWs,
   displayAddress,
-  isTargetTown,
   normalizeTown,
   parseMoney,
   parseMonthNameDate,
   parseNumericDate,
   parseTime,
 } from "../normalize";
+import { isInTargetArea } from "../geography";
 import { fetchText } from "./http";
 
 export const SOURCE_NAME = "Paul E. Saperstein Co.";
@@ -198,7 +198,7 @@ export function parsePescoPage(html: string): { totalRows: number; leads: Extrac
   const leads = blocks
     .map(parseBlock)
     .filter((l): l is ExtractedLead => l !== null)
-    .filter((l) => l.address.endsWith(", MA") && isTargetTown(l.town));
+    .filter((l) => l.address.endsWith(", MA") && isInTargetArea(l));
   return { totalRows: blocks.length, leads };
 }
 
