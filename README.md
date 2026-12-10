@@ -34,3 +34,12 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Cron
+
+The weekly digest runs from `vercel.json` (`0 13 * * 1`, `GET /api/cron`): Mondays 13:00 UTC, i.e. 8am EST / 9am EDT. Do not add a second cron for daylight saving.
+
+- Vercel runs crons **only on the Production deployment**.
+- `CRON_SECRET` must be set for the **Production** environment, with no trailing newline:
+  `printf %s "$SECRET" | vercel env add CRON_SECRET production`. **Redeploy** after setting it. (If unset in production the route returns 500; a wrong secret returns 401.)
+- To verify: Vercel dashboard → Settings → Cron Jobs → **Run**, then check the logs for a 200 on `/api/cron`.

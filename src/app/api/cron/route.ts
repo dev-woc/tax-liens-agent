@@ -1,7 +1,7 @@
 // GET /api/cron — the weekly Vercel Cron entry point (see vercel.json).
 //
 // Schedule: "0 13 * * 1" = 13:00 UTC every Monday = 8:00 AM EST (9:00 AM during EDT; Vercel
-// cron is UTC-only). Weekly matches the PRD's cadence for Melrose ("the same mechanism as the
+// cron is UTC-only, so it drifts an hour in summer; intentional). Weekly matches the PRD's cadence for Melrose ("the same mechanism as the
 // existing weekly Melrose monitor") and is gentle on small auctioneer sites (PRD risk: rate
 // limits / blocking). Monday morning gives a fresh view of that week's sales.
 //
