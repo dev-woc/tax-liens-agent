@@ -39,6 +39,8 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 The weekly digest runs from `vercel.json` (`0 13 * * 1`, `GET /api/cron`): Mondays 13:00 UTC, i.e. 8am EST / 9am EDT. Do not add a second cron for daylight saving.
 
+The cadence can't be increased (or sources added) without updating `SOURCE_POLICIES` in `src/lib/sources/policy.ts` and `docs/SOURCE_TOS_REVIEW.md`; `npm test` enforces this.
+
 - Vercel runs crons **only on the Production deployment**.
 - `CRON_SECRET` must be set for the **Production** environment, with no trailing newline:
   `printf %s "$SECRET" | vercel env add CRON_SECRET production`. **Redeploy** after setting it. (If unset in production the route returns 500; a wrong secret returns 401.)

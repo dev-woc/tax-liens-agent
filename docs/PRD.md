@@ -95,7 +95,7 @@ A lead inherits High or Medium confidence directly from a High- or Medium-tier s
 - **Output:** the existing artifact/dashboard pattern for the table, plus a templated digest.
 
 ## Risks and open questions
-- Terms of service: several auctioneer and aggregator sites may restrict automated access; v1 should default to sources with public search tools and treat scraping as a case-by-case legal check before scaling past the pilot counties.
+- Terms of service: several auctioneer and aggregator sites may restrict automated access; v1 should default to sources with public search tools and treat scraping as a case-by-case legal check before scaling past the pilot counties. **Done 2026-12-10** for Bay State Auction and Paul E. Saperstein Co. (neither publishes a ToS; low risk at the current once-a-week footprint): see [SOURCE_TOS_REVIEW.md](SOURCE_TOS_REVIEW.md). Each future source still needs its own check, recorded in that doc and in `SOURCE_POLICIES`.
 - Rate limits / blocking on repeated automated checks against small-town sites with no API.
 - Per-county variability: each pilot county was chosen because its format differs (structured, PDF-only, high-volume, lien-auction vs. judicial foreclosure); the extraction layer needs source adapters, not one parser for all.
 - Aggregator false positives are the single biggest quality risk observed so far — 2 of 2 spot-checked Melrose aggregator addresses were already-resolved sales mislabeled as active auctions.

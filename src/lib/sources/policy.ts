@@ -1,0 +1,58 @@
+// Per-source scraping policy. Review record: docs/SOURCE_TOS_REVIEW.md.
+// Adding a source to SOURCES (src/lib/pipeline.ts) requires an entry here, and a live
+// source needs a recorded ToS review (`tosReviewedOn`). Raising the run cadence above
+// `maxRequestsPerDay` requires a new review. Enforced by policy.test.ts.
+
+export interface SourcePolicy {
+  /** Site-wide Terms of Service URL, or null if none is published. */
+  tosUrl: string | null;
+  /** ISO date (YYYY-MM-DD) the ToS was reviewed; null = never reviewed. */
+  tosReviewedOn: string | null;
+  /** Whether robots.txt permits crawling; null = unknown / could not be confirmed. */
+  robotsAllows: boolean | null;
+  /** Maximum requests per source per day that the review covers. */
+  maxRequestsPerDay: number;
+  /** True if the source is known unreachable and skipped on every run (no live scrape). */
+  unreachable?: boolean;
+  notes: string;
+}
+
+/** Keys must match `name` in SOURCES (src/lib/pipeline.ts) exactly. */
+export const SOURCE_POLICIES: Record<string, SourcePolicy> = {
+  "Bay State Auction": {
+    tosUrl: null,
+    tosReviewedOn: "2026-12-10",
+    robotsAllows: null,
+    maxRequestsPerDay: 1,
+    notes:
+      "No ToS published (/terms returns the homepage). robots.txt could not be confirmed to exist; no directive blocking crawling found. All rights reserved.",
+  },
+  "Paul E. Saperstein Co.": {
+    tosUrl: null,
+    tosReviewedOn: "2026-12-10",
+    robotsAllows: true,
+    maxRequestsPerDay: 1,
+    notes:
+      "No ToS or privacy page published. robots.txt: User-agent * with empty Disallow. All rights reserved.",
+  },
+  "Harmon Law": {
+    tosUrl: null,
+    tosReviewedOn: null,
+    robotsAllows: null,
+    maxRequestsPerDay: 1,
+    unreachable: true,
+    notes: "Not reviewed: site unreachable, skipped on every run. Review before it is ever enabled.",
+  },
+};
+
+/** Throws unless the source has a policy and a recorded ToS review (unreachable sources are exempt). */
+export function assertSourceReviewed(name: string): void {
+  const policy = SOURCE_POLICIES[name];
+  if (!policy) {
+    throw new Error(`No scraping policy for source "${name}"; add one to SOURCE_POLICIES and review its ToS.`);
+  }
+  if (policy.unreachable) return;
+  if (!policy.tosReviewedOn) {
+    throw new Error(`Source "${name}" has no recorded ToS review (see docs/SOURCE_TOS_REVIEW.md).`);
+  }
+}
