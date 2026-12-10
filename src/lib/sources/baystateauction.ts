@@ -15,8 +15,6 @@ import {
   collapseWs,
   dedupFingerprint,
   displayAddress,
-  isTargetRegistry,
-  isTargetTown,
   normalizeTown,
   parseMoney,
   parseMonthNameDate,
@@ -24,6 +22,7 @@ import {
   parseTime,
   stripTags,
 } from "../normalize";
+import { canonicalTargetTown, isInTargetArea, isTargetRegistry } from "../geography";
 import { fetchText } from "./http";
 
 export const SOURCE_NAME = "Bay State Auction";
@@ -136,7 +135,7 @@ export function toLead(raw: BayStateRaw): ExtractedLead {
 }
 
 export function isInArea(lead: ExtractedLead): boolean {
-  return isTargetTown(lead.town) || isTargetRegistry(lead.registry_ref);
+  return isInTargetArea(lead);
 }
 
 /**
@@ -162,8 +161,13 @@ export function pickPerProperty(leads: ExtractedLead[]): ExtractedLead[] {
 
 export function parseBayStatePage(html: string): { totalRows: number; leads: ExtractedLead[] } {
   const rows = extractAuctionsArray(html);
-  const all = rows.map(toLead);
-  return { totalRows: rows.length, leads: pickPerProperty(all.filter(isInArea)) };
+  // Check the raw city: normalizeTown drops the parent town in "NORTH CHELMSFORD (Chelmsford)".
+  const kept = rows.filter(
+    (raw) =>
+      canonicalTargetTown(raw.city ?? "") !== null ||
+      isTargetRegistry(parseRegistryRef(collapseWs(raw.text ?? ""))),
+  );
+  return { totalRows: rows.length, leads: pickPerProperty(kept.map(toLead)) };
 }
 
 export async function fetchBayStateAuction(): Promise<SourceResult> {
