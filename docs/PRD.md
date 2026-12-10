@@ -40,7 +40,7 @@ A scheduled run fetches every configured source in parallel, extracts a structur
 ### Data sources and access patterns
 | Source type | Examples | Access pattern | Reliability |
 |---|---|---|---|
-| Auctioneer calendars | Bay State Auction, Harmon Law / Commonwealth Auctions, Paul E. Saperstein Co., Sullivan & Sullivan | Searchable HTML tables, filter by town/registry | High — primary source for sale date/status |
+| Auctioneer calendars | Bay State Auction, Harmon Law / Commonwealth Auctions, Paul E. Saperstein Co. (**live site is pesco.com — saperstein.com now 301-redirects to an unrelated photography business**), Sullivan & Sullivan | Searchable HTML tables, filter by town/registry | High — primary source for sale date/status |
 | County registry / recorder | Middlesex South, Wake County Register of Deeds, Cook County Recorder, Maricopa County Recorder | Book/page lookup by town or party name | High — ground truth for liens and mortgages |
 | Public-notice databases | masspublicnotices.org and state equivalents | Keyword + date-range search | High — primary legal notice of record |
 | Local newspapers | Melrose Weekly News / localheadlinenews.com and similar | Keyword search or page scrape | Medium — timing varies by publication schedule |
@@ -103,7 +103,42 @@ A lead inherits High or Medium confidence directly from a High- or Medium-tier s
 
 ## Milestones
 1. **v0 (done)** — manual one-town pilot (Melrose, MA); proved the source list and the dashboard/digest format work.
-2. **v0.5** — automate the Melrose pipeline end to end on the existing weekly schedule. Success: automated output matches the hand-built leads list with zero missed High-confidence leads over 4 weeks.
+2. **v0.5 (shipped 2026-12-10, real status below)** — automated 2 of the 3 planned auctioneer
+   sources end to end; the third is a known limitation, not silently faked:
+   - **Bay State Auction** (baystateauction.com) — working. Deterministic parser reads the
+     server-rendered `var Auctions = [...]` JS array on the MA auctions page; filters to Melrose
+     and nearby Middlesex towns (Malden, Medford, Stoneham, Wakefield, Reading, North Reading,
+     Saugus, Everett, Tyngsborough, etc.) and to any Middlesex South/North registry reference.
+   - **Paul E. Saperstein Co.** — working, but at **pesco.com**, not saperstein.com (that domain
+     now 301-redirects to an unrelated photography business and is dead). Deterministic HTML
+     parser (cheerio) reads the real-estate auction calendar page. Registry book/page is not
+     extracted from this source — it only appears inside a linked PDF legal notice, and PDF
+     parsing is out of scope for v0.5 (see below), so `registry_ref` is null for pesco.com leads.
+   - **Harmon Law** (harmonlaw.com) — **blocked, not automated**. DNS resolves but every TCP
+     connection attempt (curl and a real headless-Chrome CDP session) timed out from the build
+     environment; the site is unreachable here, not merely slow or scrape-hostile. The fetcher
+     module makes a short-timeout attempt and returns a typed "unreachable, skipped" result so
+     the pipeline logs this plainly on every run instead of silently doing nothing or inventing
+     rows. Retrying from a different network, or finding an alternate calendar mirror, is future
+     work.
+   - Confirmed via an actual live pipeline run against the production Neon database on
+     2026-12-10: 8 real leads stored (5 from Bay State Auction, 3 from pesco.com) across
+     Middlesex-area towns — none of Melrose itself, consistent with the v0 pilot's finding that
+     Melrose publishes no active tax-title list and often has no live auctions.
+   - Shipped: Next.js/TypeScript app, Postgres schema (leads + append-only
+     `lead_status_history` + `pipeline_runs`), confidence scoring exactly per the "Verification
+     and confidence scoring" section (promotion logic is implemented and unit-testable but not
+     yet exercised by live data, since v0.5 has no Low-tier source), sortable/filterable leads
+     dashboard with a confidence badge and "what changed" panel, a separate always-shown
+     Unverified section, a weekly digest generator that states plainly when nothing changed, and
+     a Vercel Cron-triggered `/api/cron` route (Monday 8am ET) guarded by `CRON_SECRET`.
+   - Not done in v0.5 (intentionally out of scope per this PRD, not a shortfall): PDF OCR of
+     legal notices, Land Court/masscourts.org docket scraping, listing-aggregator adapters. An
+     LLM structured-extraction fallback was also not built — both working sources were
+     structured enough for deterministic parsing alone, so the fallback path is unused for now.
+   - Success criterion ("matches the hand-built leads list with zero missed High-confidence leads
+     over 4 weeks") has not yet been measured — that requires running the weekly cron for a full
+     month and comparing against a hand check, which hasn't happened yet as of this writing.
 3. **v1** — add Wake County, NC and the rural Colorado county, to prove the source-adapter model across a structured source and a PDF-only source.
 4. **v1.5** — add Cook County, IL and Maricopa County, AZ, to prove dedup at volume and a lien-auction legal model.
 5. **v2** — evaluate productizing beyond personal use (multi-county configuration, multi-user).
