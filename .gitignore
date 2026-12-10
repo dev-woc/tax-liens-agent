@@ -36,6 +36,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local dev database (npm run db:local) and scratch downloads
+/.pglite/
+/.scratch/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

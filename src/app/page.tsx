@@ -1,69 +1,297 @@
-import Image from "next/image";
+// Leads dashboard (server component). Sorting and filtering are driven by the URL query
+// string (?sort=town&dir=asc&town=Malden&status=Upcoming), so every view is linkable and no
+// client JS is needed.
+import { Suspense } from "react";
+import { databaseUrl } from "@/lib/db";
+import { describeChange, saleDateLabel, shortDate, streetTown } from "@/lib/format";
+import { TARGET_TOWNS } from "@/lib/normalize";
+import { lastRun, listLeads, recentHistory } from "@/lib/queries";
+import type { Confidence, LeadRow, LeadStatus, StatusHistoryRow } from "@/lib/types";
 
-export default function Home() {
+const STATUSES: LeadStatus[] = ["Upcoming", "Postponed", "Cancelled", "Closed", "Listed"];
+const SORT_KEYS = ["town", "status", "confidence", "sale_date"] as const;
+type SortKey = (typeof SORT_KEYS)[number];
+
+const CONF_RANK: Record<Confidence, number> = { High: 0, Medium: 1, Low: 2 };
+const STATUS_RANK: Record<LeadStatus, number> = {
+  Upcoming: 0, Postponed: 1, Cancelled: 2, Closed: 3, Listed: 4, Unverified: 5,
+};
+
+type SP = { [key: string]: string | string[] | undefined };
+
+function one(v: string | string[] | undefined): string | undefined {
+  return Array.isArray(v) ? v[0] : v;
+}
+
+function compare(a: LeadRow, b: LeadRow, key: SortKey): number {
+  switch (key) {
+    case "town":
+      return a.town.localeCompare(b.town) || a.address.localeCompare(b.address);
+    case "status":
+      return STATUS_RANK[a.status] - STATUS_RANK[b.status];
+    case "confidence":
+      return CONF_RANK[a.confidence] - CONF_RANK[b.confidence];
+    case "sale_date":
+      // Nulls (no date, e.g. cancelled/sold) sort last in ascending order.
+      if (a.sale_date === b.sale_date) return 0;
+      if (!a.sale_date) return 1;
+      if (!b.sale_date) return -1;
+      return a.sale_date.localeCompare(b.sale_date);
+  }
+}
+
+function qs(base: SP, patch: Record<string, string | undefined>): string {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries({ ...base, ...patch })) {
+    const val = one(v as string | string[] | undefined);
+    if (val) p.set(k, val);
+  }
+  const s = p.toString();
+  return s ? `/?${s}` : "/";
+}
+
+function ConfidenceBadge({ c }: { c: Confidence }) {
+  const cls =
+    c === "High"
+      ? "bg-emerald-100 text-emerald-800 ring-emerald-300"
+      : c === "Medium"
+        ? "bg-amber-100 text-amber-800 ring-amber-300"
+        : "bg-rose-100 text-rose-800 ring-rose-300";
+  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ring-1 ${cls}`}>{c}</span>;
+}
+
+function StatusPill({ s }: { s: LeadStatus }) {
+  const cls: Record<LeadStatus, string> = {
+    Upcoming: "bg-sky-100 text-sky-800",
+    Postponed: "bg-violet-100 text-violet-800",
+    Cancelled: "bg-slate-200 text-slate-700 line-through decoration-slate-400",
+    Closed: "bg-slate-200 text-slate-700",
+    Listed: "bg-teal-100 text-teal-800",
+    Unverified: "bg-rose-100 text-rose-800",
+  };
+  return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${cls[s]}`}>{s}</span>;
+}
+
+function money(v: string | null): string {
+  return v === null ? "—" : `$${Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+}
+
+function LeadsTable({ rows, sp, sortable }: { rows: LeadRow[]; sp: SP; sortable: boolean }) {
+  const sort = one(sp.sort) as SortKey | undefined;
+  const dir = one(sp.dir) === "desc" ? "desc" : "asc";
+  const header = (label: string, key?: SortKey) => {
+    if (!key || !sortable) return <th className="px-3 py-2 text-left font-semibold">{label}</th>;
+    const active = sort === key;
+    const nextDir = active && dir === "asc" ? "desc" : "asc";
+    return (
+      <th className="px-3 py-2 text-left font-semibold">
+        <a href={qs(sp, { sort: key, dir: nextDir })} className="hover:underline">
+          {label} {active ? (dir === "asc" ? "▲" : "▼") : <span className="text-slate-300">↕</span>}
+        </a>
+      </th>
+    );
+  };
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+      <table className="min-w-full text-sm">
+        <thead className="bg-slate-100 text-slate-700">
+          <tr>
+            {header("Address")}
+            {header("Town", "town")}
+            {header("Sale date", "sale_date")}
+            {header("Status", "status")}
+            {header("Confidence", "confidence")}
+            {header("Type")}
+            {header("Deposit")}
+            {header("Registry")}
+            {header("Source")}
+            {header("Last checked")}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((l) => (
+            <tr key={l.id} className="align-top hover:bg-slate-50">
+              <td className="px-3 py-2">
+                <div className="font-medium">{streetTown(l.address).replace(`, ${l.town}`, "")}</div>
+                {l.property_type && (
+                  <div className="max-w-md text-xs text-slate-500">{l.property_type}</div>
+                )}
+              </td>
+              <td className="px-3 py-2 whitespace-nowrap">{l.town}</td>
+              <td className="px-3 py-2 whitespace-nowrap">
+                {saleDateLabel(l.sale_date)}
+                {l.sale_time && <div className="text-xs text-slate-500">{l.sale_time}</div>}
+              </td>
+              <td className="px-3 py-2"><StatusPill s={l.status} /></td>
+              <td className="px-3 py-2"><ConfidenceBadge c={l.confidence} /></td>
+              <td className="px-3 py-2 text-xs">{l.lead_type}</td>
+              <td className="px-3 py-2 whitespace-nowrap">{money(l.deposit_usd)}</td>
+              <td className="px-3 py-2 text-xs whitespace-nowrap">{l.registry_ref ?? "—"}</td>
+              <td className="px-3 py-2 text-xs">
+                <a href={l.source_url} target="_blank" rel="noreferrer" className="text-sky-700 hover:underline">
+                  {l.source_name}
+                </a>
+              </td>
+              <td className="px-3 py-2 text-xs whitespace-nowrap text-slate-500">{shortDate(l.last_checked)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
+  );
+}
+
+function WhatChanged({ rows }: { rows: StatusHistoryRow[] }) {
+  return (
+    <aside className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <h2 className="mb-2 text-base font-semibold">What changed</h2>
+      {rows.length === 0 ? (
+        <p className="text-sm text-slate-500">No recorded changes yet — run the pipeline.</p>
+      ) : (
+        <ul className="space-y-1.5 text-sm">
+          {rows.map((h) => (
+            <li key={h.id} className="leading-snug">{describeChange(h)}</li>
+          ))}
+        </ul>
+      )}
+    </aside>
+  );
+}
+
+export default function Page(props: PageProps<"/">) {
+  // cacheComponents is on: request-time data (searchParams, DB) must sit under <Suspense>.
+  return (
+    <Suspense fallback={<main className="mx-auto max-w-7xl p-6 text-sm text-slate-500">Loading leads…</main>}>
+      <Dashboard searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+
+  if (!databaseUrl()) {
+    return (
+      <main className="mx-auto max-w-3xl p-8">
+        <h1 className="text-xl font-bold">Database not configured</h1>
+        <p className="mt-2 text-slate-600">
+          Set <code>DATABASE_URL</code> or <code>POSTGRES_URL</code>, run <code>npm run db:migrate</code>, then{" "}
+          <code>npm run pipeline</code>. See README.md.
+        </p>
+      </main>
+    );
+  }
+
+  let leads: LeadRow[];
+  let history: StatusHistoryRow[];
+  let run: Awaited<ReturnType<typeof lastRun>>;
+  try {
+    [leads, history, run] = await Promise.all([listLeads(), recentHistory(15), lastRun()]);
+  } catch (err) {
+    return (
+      <main className="mx-auto max-w-3xl p-8">
+        <h1 className="text-xl font-bold">Could not load leads</h1>
+        <pre className="mt-2 whitespace-pre-wrap text-sm text-rose-700">{(err as Error).message}</pre>
+        <p className="mt-2 text-slate-600">Has <code>npm run db:migrate</code> been run against this database?</p>
+      </main>
+    );
+  }
+
+  const townFilter = one(sp.town);
+  const statusFilter = one(sp.status);
+  const sort = (SORT_KEYS as readonly string[]).includes(one(sp.sort) ?? "") ? (one(sp.sort) as SortKey) : "sale_date";
+  const dir = one(sp.dir) === "desc" ? -1 : 1;
+
+  // PRD: unverified leads are shown separately, never merged into the main table.
+  const isUnverified = (l: LeadRow) => l.status === "Unverified" || l.confidence === "Low";
+  const main = leads
+    .filter((l) => !isUnverified(l))
+    .filter((l) => !townFilter || l.town === townFilter)
+    .filter((l) => !statusFilter || l.status === statusFilter)
+    .sort((a, b) => dir * compare(a, b, sort));
+  const unverified = leads.filter(isUnverified);
+
+  const towns = [...new Set([...TARGET_TOWNS, ...leads.map((l) => l.town)])].sort();
+
+  return (
+    <main className="mx-auto w-full max-w-7xl space-y-6 p-6">
+      <header>
+        <h1 className="text-2xl font-bold">Distressed Property Leads</h1>
+        <p className="text-sm text-slate-600">
+          Melrose, MA and nearby Middlesex towns ({TARGET_TOWNS.join(", ")}) plus any Middlesex South/North
+          registry filing. Sources: Bay State Auction, Paul E. Saperstein Co. (pesco.com). Harmon Law is currently
+          unreachable and skipped.
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          {run
+            ? `Last pipeline run: ${new Date(run.started_at).toLocaleString("en-US", { timeZone: "America/New_York" })} ET${run.finished_at ? "" : " (did not finish)"}`
+            : "The pipeline has not run yet."}{" "}
+          · <a className="text-sky-700 hover:underline" href="/api/digest">Weekly digest (markdown)</a>
+        </p>
+      </header>
+
+      <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-sm">
+        <label className="flex flex-col">
+          <span className="text-xs text-slate-500">Town</span>
+          <select name="town" defaultValue={townFilter ?? ""} className="rounded border border-slate-300 px-2 py-1">
+            <option value="">All towns</option>
+            {towns.map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col">
+          <span className="text-xs text-slate-500">Status</span>
+          <select name="status" defaultValue={statusFilter ?? ""} className="rounded border border-slate-300 px-2 py-1">
+            <option value="">All statuses</option>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        <input type="hidden" name="sort" value={one(sp.sort) ?? ""} />
+        <input type="hidden" name="dir" value={one(sp.dir) ?? ""} />
+        <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-slate-700">
+          Apply
+        </button>
+        {(townFilter || statusFilter) && (
+          <a href={qs(sp, { town: undefined, status: undefined })} className="text-sky-700 hover:underline">
+            Clear filters
+          </a>
+        )}
+        <span className="ml-auto text-xs text-slate-500">
+          {main.length} of {leads.length - unverified.length} verified leads
+        </span>
+      </form>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+        <section>
+          {main.length === 0 ? (
+            <p className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
+              {leads.length === 0
+                ? "No leads recorded yet. Either the pipeline has not run, or the sources currently list nothing in this area."
+                : "No leads match these filters."}
+            </p>
+          ) : (
+            <LeadsTable rows={main} sp={sp} sortable />
+          )}
+        </section>
+        <WhatChanged rows={history} />
+      </div>
+
+      <section className="space-y-2 border-t-4 border-dashed border-rose-200 pt-4">
+        <h2 className="text-lg font-semibold text-rose-900">Unverified leads ({unverified.length})</h2>
+        <p className="text-xs text-slate-600">
+          Low-confidence leads not yet corroborated by a High-tier source (address + date, or address + registry
+          reference). Shown for reference only — not merged into the table above. v0.5 has no Low-tier sources, so
+          this is expected to be empty.
+        </p>
+        {unverified.length > 0 && <LeadsTable rows={unverified} sp={sp} sortable={false} />}
+      </section>
+
+      <footer className="pb-6 text-xs text-slate-500">
+        Leads only — not title or legal clearance. Confirm at the registry before bidding.
+      </footer>
+    </main>
   );
 }
