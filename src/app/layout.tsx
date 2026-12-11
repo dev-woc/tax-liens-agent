@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Distressed Property Leads — Middlesex County, MA",
+  title: "Distressed Property Leads — Massachusetts",
   description: "Tax-lien and foreclosure deal-sourcing agent (v0.5)",
 };
 

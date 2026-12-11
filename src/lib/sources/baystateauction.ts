@@ -22,7 +22,7 @@ import {
   parseTime,
   stripTags,
 } from "../normalize";
-import { canonicalTargetTown, isInTargetArea, isTargetRegistry } from "../geography";
+import { isInTargetArea } from "../geography";
 import { fetchText } from "./http";
 
 export const SOURCE_NAME = "Bay State Auction";
@@ -164,8 +164,8 @@ export function parseBayStatePage(html: string): { totalRows: number; leads: Ext
   // Check the raw city: normalizeTown drops the parent town in "NORTH CHELMSFORD (Chelmsford)".
   const kept = rows.filter(
     (raw) =>
-      canonicalTargetTown(raw.city ?? "") !== null ||
-      isTargetRegistry(parseRegistryRef(collapseWs(raw.text ?? ""))),
+      (raw.state ?? "MA").trim().toUpperCase() === "MA" &&
+      isInTargetArea({ town: raw.city ?? "", registry_ref: null }),
   );
   return { totalRows: rows.length, leads: pickPerProperty(kept.map(toLead)) };
 }
