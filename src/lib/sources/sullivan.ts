@@ -4,8 +4,10 @@
 // We parse only the table, found by its header text (`Date | Status | Street | City, ST |
 // Description`, verbatim from the page as fetched 2026-12-11 via a markdown converter; raw
 // tags/classes were not observable, so <th> and <td> header cells are both handled; the fixture
-// __fixtures__/sullivan-ma.html is a reconstruction). Only the Date cell links to the detail
-// page: /auction/{ID}/{slug}/. IDs are not unique per row, so we dedupe by street+town.
+// __fixtures__/sullivan-ma.html is a real capture of the table, taken 2026-12-11). Only the Date
+// cell links to the detail page: /auction/{ID}/{slug}/. IDs are not unique per row, so we dedupe
+// by street+town, and also by ID when one auction is listed both as a "Held at" venue row and at
+// its real street (Westwood-style; the street, city text and description all differ).
 //
 // Municipal rows ("Town of X, MA", street "Held at <venue>") are multi-property tax-title sales:
 // the venue is not the property, so street/address are built from town + description and the
@@ -152,13 +154,78 @@ export function rowToLead(row: SullivanRow): ExtractedLead | null {
   };
 }
 
-/** Collapse postponement pairs: one lead per property, keeping the latest sale date. */
-export function pickPerProperty(leads: ExtractedLead[]): ExtractedLead[] {
+/** Auction ID from a detail link: /auction/{ID}/{slug}/. */
+export function auctionId(href: string | null): string | null {
+  return href?.match(/\/auction\/(\d+)\//)?.[1] ?? null;
+}
+
+/** A lead plus the row facts the dedup needs; the ID and venue flag stay out of ExtractedLead. */
+export interface TaggedLead {
+  lead: ExtractedLead;
+  id: string | null;
+  /** Municipal venue row: street "Held at ..." or a "Town/City of" city cell. */
+  venue: boolean;
+}
+
+function isVenueRow(row: SullivanRow): boolean {
+  return parseCityCell(row.city).municipal || /^held at\b/i.test(collapseWs(row.street));
+}
+
+const POSTPONED_NOTE = /Postponed from [^;]*/;
+
+/**
+ * Pass A: the same auction ID listed once as a venue row ("Held at ...", "Town of X") and once at
+ * its real street in the same town is one property; keep the street row, mark it tax-title and
+ * keep the venue as a note. Venue-only groups are left alone (multi-property sales).
+ * Pass B: collapse rows with the same street+town, keeping the latest sale date (on a tie, the
+ * row that is not Postponed) and carrying over any "Postponed from ..." note.
+ */
+export function pickPerProperty(items: TaggedLead[]): ExtractedLead[] {
+  const dropped = new Set<TaggedLead>();
+  const upgraded = new Map<TaggedLead, ExtractedLead>();
+  const groups = new Map<string, TaggedLead[]>();
+  for (const it of items) {
+    if (!it.id) continue;
+    const key = `${it.id}|${it.lead.town}`;
+    groups.set(key, [...(groups.get(key) ?? []), it]);
+  }
+  for (const group of groups.values()) {
+    const venues = group.filter((g) => g.venue);
+    const real = group.filter((g) => !g.venue);
+    if (!venues.length || !real.length) continue;
+    const venueNote = venues
+      .map((v) => v.lead.status_note?.match(/Venue: [^;]*/)?.[0])
+      .find(Boolean);
+    for (const v of venues) dropped.add(v);
+    for (const r of real) {
+      upgraded.set(r, {
+        ...r.lead,
+        lead_type: "Tax-title foreclosure",
+        status_note: [venueNote, r.lead.status_note].filter(Boolean).join("; ") || null,
+      });
+    }
+  }
+
   const byFp = new Map<string, ExtractedLead>();
-  for (const l of leads) {
+  for (const it of items) {
+    if (dropped.has(it)) continue;
+    const l = upgraded.get(it) ?? it.lead;
     const fp = dedupFingerprint(l.street, l.town);
     const prev = byFp.get(fp);
-    if (!prev || (l.sale_date ?? "") > (prev.sale_date ?? "")) byFp.set(fp, l);
+    if (!prev) {
+      byFp.set(fp, l);
+      continue;
+    }
+    const a = l.sale_date ?? "";
+    const b = prev.sale_date ?? "";
+    const takeNew = a > b || (a === b && prev.status === "Postponed" && l.status !== "Postponed");
+    const [win, lose] = takeNew ? [l, prev] : [prev, l];
+    const carried = lose.status_note?.match(POSTPONED_NOTE)?.[0];
+    const note =
+      carried && !win.status_note?.includes(carried)
+        ? [win.status_note, carried].filter(Boolean).join("; ")
+        : win.status_note;
+    byFp.set(fp, { ...win, status_note: note });
   }
   return [...byFp.values()];
 }
@@ -206,8 +273,12 @@ export function extractRows(html: string): SullivanRow[] {
 
 export function parseSullivanPage(html: string): { totalRows: number; leads: ExtractedLead[] } {
   const rows = extractRows(html);
-  const leads = rows.map(rowToLead).filter((l): l is ExtractedLead => l !== null);
-  return { totalRows: rows.length, leads: pickPerProperty(leads) };
+  const tagged: TaggedLead[] = [];
+  for (const row of rows) {
+    const lead = rowToLead(row);
+    if (lead) tagged.push({ lead, id: auctionId(row.href), venue: isVenueRow(row) });
+  }
+  return { totalRows: rows.length, leads: pickPerProperty(tagged) };
 }
 
 export async function fetchSullivan(): Promise<SourceResult> {

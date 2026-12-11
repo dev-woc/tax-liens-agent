@@ -50,7 +50,7 @@ Reviewed: **2026-12-10**. Code counterpart: `src/lib/sources/policy.ts` (`SOURCE
 - **robots.txt:** exactly `User-agent: *` and `Crawl-delay: 30`. Nothing is disallowed. A 30-second crawl delay is irrelevant at 1 request per day.
 - **Copyright:** "© 2026 Sullivan & Sullivan Auctioneers, LLC. All rights reserved."
 - **Footprint:** one GET per weekly run, of the MA page only (`/massachusetts/`). No detail pages or legal-notice PDFs (`/public_docs/…`) are fetched.
-- **Markup:** no live HTML capture was possible; the page text was seen only through a markdown-converting fetch on 2026-12-11. The fixture `src/lib/sources/__fixtures__/sullivan-ma.html` is reconstructed from that fetched text; `<th>` vs `<td>` header cells are unverified (both are handled). A live `npm run parse-check` on 2026-12-11 did parse 37 rows (2 in area) with the header-text table detection, so the header row does sit in the same `<table>` as the data rows. The parser locates the table by its header text.
+- **Markup:** the MA page has 37 list rows; 3 auction IDs repeat (Stoughton 21742, New Bedford 22150, Westwood 22071), and 2 rows are in area (Natick, Townsend). The fixture `src/lib/sources/__fixtures__/sullivan-ma.html` is a real capture of the `<table>` taken 2026-12-11 (node `fetch` with the project User-Agent; curl is not available to the coding agent). Header cells are bare `<th>` inside `<thead>`. The parser locates the table by its header text. Westwood's venue row and street row are merged by auction ID.
 - **Verdict:** low risk at the current footprint.
 
 ## Harmon Law

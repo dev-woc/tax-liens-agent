@@ -1,22 +1,427 @@
 <!--
-  RECONSTRUCTION, not a live capture. Built from the text of https://sullivan-auctioneers.com/massachusetts/
-  as fetched 2026-12-11 through a markdown-converting fetcher (raw HTML was not visible). Row text and
-  column headers are verbatim; the tags/classes are assumed. Whether the real header cells are <th> or <td>,
-  is UNVERIFIED (a live parse-check on 2026-12-11 did find 37 rows via the header text). This fixture uses
-  <thead><tr><td> so the parser's no-<th> fallback is exercised.
+  REAL CAPTURE (table element only) of https://sullivan-auctioneers.com/massachusetts/ taken 2026-12-11.
+  Command: curl was not on the coder allow-list, so the equivalent GET was made with node fetch and the
+  User-Agent from src/lib/sources/http.ts (HTTP 200, 83196 bytes). Table has 37 data <tr> rows.
+  The header cells are bare <th> inside <thead> with no <tr> (the HTML parser supplies the row).
+  Duplicate auction IDs: 21742, 22150, 22071.
 -->
 <html><body>
-<div class="photo-card"><h3>84 Walpole Street, Unit 1D</h3><p>Canton, MA</p></div>
-<table>
-<thead><tr><td>Date</td><td>Status</td><td>Street</td><td>City, ST</td><td>Description</td></tr></thead>
-<tbody>
-<tr><td><a href="/auction/21782/84-walpole-street-unit-1d-canton-ma/">Fri. Dec. 11, 2026 at 12 pm</a></td><td>on</td><td>84 Walpole Street, Unit 1D</td><td>Canton, MA</td><td>3 Bedroom Townhouse/Condo</td></tr>
-<tr><td><a href="/auction/21742/147-woodpecker-road-stoughton-ma/">Fri. Dec. 11 at 2 pm Tue. Jan. 19, 2027 at 12 pm</a></td><td>postponed</td><td>147 Woodpecker Road</td><td>Stoughton, MA</td><td>4 Bedroom/2.5 Bath Home</td></tr>
-<tr><td><a href="/auction/21742/147-woodpecker-road-stoughton-ma/">Tue. Jan. 19, 2027 at 12 pm</a></td><td>on</td><td>147 Woodpecker Road</td><td>Stoughton, MA</td><td>4 Bedroom/2.5 Bath Home</td></tr>
-<tr><td><a href="/auction/22150/558-shawmut-avenue-new-bedford-ma/">Tue. Dec. 15 at 11 am Fri. Jan. 15, 2027 at 11 am</a></td><td>postponed</td><td>558 Shawmut Avenue</td><td>New Bedford, MA</td><td>MIXED USE: Commercial/Residential</td></tr>
-<tr><td><a href="/auction/22000/30-alaska-street-roxbury-ma/">Mon. Dec. 14, 2026 at 11 am</a></td><td>on</td><td>30 Alaska Street</td><td>Roxbury, MA</td><td>3-Unit Brownstone</td></tr>
-<tr><td><a href="/auction/22071/588-high-street-westwood-ma/">Mon. Dec. 21, 2026 at 12 pm</a></td><td>on</td><td>Held at 588 HIGH STREET (Police Station)</td><td>Town of WESTWOOD, MA</td><td>Rebuild Opportunity on Buckmaster Pond!</td></tr>
-<tr><td><a href="/auction/22200/town-of-townsend-ma/">Tue. Jan. 26, 2027 at 12 pm</a></td><td>on</td><td>Held at 272 Main Street</td><td>Town of TOWNSEND, MA</td><td>20 Properties on the Auction Block!</td></tr>
-</tbody>
-</table>
+<table class="table table-striped">
+						<thead>
+							<th>Date</th>
+							<th>Status</th>
+							<th>Street</th>
+							<th>City, ST</th>
+							<th>Description</th>
+						</thead>
+						<tbody>
+													    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21782/84-walpole-street-unit-1d-canton-ma/">Fri. Dec. 11, 2026 at 12 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>84 Walpole Street, Unit 1D</td>
+						    	<td>Canton, MA</td>
+						    	<td>3 Bedroom Townhouse/Condo</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21742/147-woodpecker-road-stoughton-ma/"><span class="text-warning">Fri. Dec. 11 at 2 pm</span> <i class="bi bi-arrow-right-short"></i> Tue. Jan. 19, 2027 at 12 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-postponed">postponed</span>
+						    	</td>
+						    	<td>147 Woodpecker Road</td>
+						    	<td>Stoughton, MA</td>
+						    	<td>4 Bedroom/2.5 Bath Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21256/30-alaska-street-roxbury-ma/">Mon. Dec. 14, 2026 at 11 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>30 Alaska Street</td>
+						    	<td>Roxbury, MA</td>
+						    	<td>3-Unit Brownstone</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21882/28-southbridge-road-unit-104-charlton-ma/">Tue. Dec. 15, 2026 at 10 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>28 Southbridge Road, Unit 104</td>
+						    	<td>Charlton, MA</td>
+						    	<td>2 Bedroom Condo - Cady Brook Crossing Condominium</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/22150/558-shawmut-avenue-new-bedford-ma/"><span class="text-warning">Tue. Dec. 15 at 11 am</span> <i class="bi bi-arrow-right-short"></i> Fri. Jan. 15, 2027 at 11 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-postponed">postponed</span>
+						    	</td>
+						    	<td>558 Shawmut Avenue</td>
+						    	<td>New Bedford, MA</td>
+						    	<td>MIXED USE: Commercial/Residential</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21724/200-amesbury-road-haverhill-ma/">Wed. Dec. 16, 2026 at 10 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>200 Amesbury Road</td>
+						    	<td>Haverhill, MA</td>
+						    	<td>3 Bedroom Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21503/119-brookside-road-orange-ma/">Wed. Dec. 16, 2026 at 11 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>119 Brookside Road</td>
+						    	<td>Orange, MA</td>
+						    	<td>3 Bedroom Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21942/14-16-nazing-street-boston-dorchester-ma/">Wed. Dec. 16, 2026 at 1 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>14-16 Nazing Street</td>
+						    	<td>Boston (Dorchester), MA</td>
+						    	<td>2 Family Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/20377/11-drayton-street-boston-ma/">Wed. Dec. 16, 2026 at 2 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>11 Drayton Street</td>
+						    	<td>Boston, MA</td>
+						    	<td>Single Family</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21809/22-24-came-avenue-haverhill-ma/">Thu. Dec. 17, 2026 at 1 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>22-24 Came Avenue</td>
+						    	<td>Haverhill, MA</td>
+						    	<td>Multi-Family Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21837/20-john-william-street-aka-0-20-williams-st-attleboro-ma/">Fri. Dec. 18, 2026 at 11 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>20 John William Street (aka 0 & 20 Williams St)</td>
+						    	<td>Attleboro, MA</td>
+						    	<td>Mulitiple-Building Industrial Complex!</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21939/12-snow-street-millville-ma/">Fri. Dec. 18, 2026 at 1 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>12 Snow Street</td>
+						    	<td>Millville, MA</td>
+						    	<td>2 Family Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21960/1298-parker-street-springfield-ma/">Fri. Dec. 18, 2026 at 1 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>1298 Parker Street</td>
+						    	<td>Springfield, MA</td>
+						    	<td>Single Family Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21986/23-sagamore-lane-boxford-ma/">Fri. Dec. 18, 2026 at 3 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>23 Sagamore Lane</td>
+						    	<td>Boxford, MA</td>
+						    	<td>4,900+ SF Home on 2.3+/- Acres</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/22071/held-at-588-high-street-police-station-westwood-ma/">Mon. Dec. 21, 2026 at 12 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>Held at 588 HIGH STREET (Police Station)</td>
+						    	<td>Town of WESTWOOD, MA</td>
+						    	<td>Rebuild Opportunity on Buckmaster Pond!</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/22071/1194-high-street-westwood-ma/">Mon. Dec. 21, 2026 at 12 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>1194 High Street</td>
+						    	<td>WESTWOOD, MA</td>
+						    	<td>Prime Opportunity on Buckmaster Pond!</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21539/137-howe-street-natick-ma/">Wed. Dec. 23, 2026 at 11 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>137 Howe Street</td>
+						    	<td>Natick, MA</td>
+						    	<td>2 Family Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21932/730-west-street-amherst-ma/">Tue. Dec. 29, 2026 at 11 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>730 West Street</td>
+						    	<td>Amherst, MA</td>
+						    	<td>5 Bedroom Home on 1.5&plusmn; Acres</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/22106/170-elsie-road-brockton-ma/">Tue. Dec. 29, 2026 at 12 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>170 Elsie Road</td>
+						    	<td>Brockton, MA</td>
+						    	<td>Single-Family Ranch Style Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21933/134-newfield-road-springfield-ma/">Tue. Dec. 29, 2026 at 1 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>134 Newfield Road</td>
+						    	<td>Springfield, MA</td>
+						    	<td>4 Bedroom Cape</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21732/10-jerry-street-fitchburg-ma/">Wed. Dec. 30, 2026 at 11 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>10 Jerry Street</td>
+						    	<td>Fitchburg, MA</td>
+						    	<td>8,248+/- SF Commercial Building</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21781/618-fifth-massachusetts-turnpike-fitchburg-ma/">Wed. Dec. 30, 2026 at 12 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>618 Fifth Massachusetts Turnpike</td>
+						    	<td>Fitchburg, MA</td>
+						    	<td>Single Family Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21510/272-berkley-street-taunton-ma/">Mon. Jan. 4, 2027 at 10 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>272 Berkley Street</td>
+						    	<td>Taunton, MA</td>
+						    	<td>3 Bedroom Condo</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21567/6-palm-place-brockton-ma/">Tue. Jan. 5, 2027 at 2 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>6 Palm Place</td>
+						    	<td>Brockton, MA</td>
+						    	<td>Multi-Family Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21700/15-17-hampden-street-west-springfield-ma/">Fri. Jan. 8, 2027 at 10 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>15-17 Hampden Street</td>
+						    	<td>West Springfield, MA</td>
+						    	<td>Multi-Family Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21749/22-ocean-avenue-hanson-ma/">Fri. Jan. 8, 2027 at 2 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>22 Ocean Avenue</td>
+						    	<td>Hanson, MA</td>
+						    	<td>Single Family Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21893/8a-ford-street-boston-ma/">Tue. Jan. 12, 2027 at 1 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>8A Ford Street</td>
+						    	<td>Boston, MA</td>
+						    	<td>Multi-Family Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21317/7-ahiska-road-west-springfield-ma/">Thu. Jan. 14, 2027 at 12 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>7 Ahiska Road</td>
+						    	<td>West Springfield, MA</td>
+						    	<td>2.1+/- Acre Lot in Residential Neighborhood</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21318/9-ahiska-road-west-springfield-ma/">Thu. Jan. 14, 2027 at 12 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>9 Ahiska Road</td>
+						    	<td>West Springfield, MA</td>
+						    	<td>1.05+/- Acre Lot in Residential Neighborhood</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/22150/558-shawmut-avenue-new-bedford-ma/">Fri. Jan. 15, 2027 at 11 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>558 Shawmut Avenue</td>
+						    	<td>New Bedford, MA</td>
+						    	<td>MIXED USE: Commercial/Residential</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21742/147-woodpecker-road-stoughton-ma/">Tue. Jan. 19, 2027 at 12 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>147 Woodpecker Road</td>
+						    	<td>Stoughton, MA</td>
+						    	<td>4 Bedroom/2.5 Bath Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/22161/held-at-272-main-street-townsend-ma/">Tue. Jan. 26, 2027 at 12 pm</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>Held at 272 Main Street</td>
+						    	<td>Town of TOWNSEND, MA</td>
+						    	<td>20 Properties on the Auction Block!</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/22052/35-santuit-pond-way-unit-9d-mashpee-ma/">Thu. Feb. 4, 2027 at 10 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>35 Santuit Pond Way, Unit 9D</td>
+						    	<td>Mashpee, MA</td>
+						    	<td>Beechwood Point Condominium - 2 Bedrrom Condo</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/22179/48-main-street-wales-ma/">Thu. Feb. 11, 2027 at 10 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>48 Main Street</td>
+						    	<td>Wales, MA</td>
+						    	<td>Single Family on 3+ Acres</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21646/41-43-north-street-three-rivers-palmer-ma/">Fri. Feb. 19, 2027 at 11 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>41-43 North Street</td>
+						    	<td>Three Rivers (Palmer), MA</td>
+						    	<td>2 Family Home</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21797/10-polly-road-wales-ma/">Fri. Feb. 26, 2027 at 10 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>10 Polly Road</td>
+						    	<td>Wales, MA</td>
+						    	<td>3 Bedroom Home on 1+ Acres</td>
+						    </tr>
+						   						    <tr>
+						    	<td>
+						    		<a href="https://sullivan-auctioneers.com/auction/21613/176-patterson-street-attleboro-ma/">Thu. May. 13, 2027 at 10 am</a>
+						    	</td>
+						    	<td>
+						    		<span class="badge bg-on">on</span>
+						    	</td>
+						    	<td>176 Patterson Street</td>
+						    	<td>Attleboro, MA</td>
+						    	<td>Single Family Home</td>
+						    </tr>
+						   						</tbody>
+					</table>
 </body></html>

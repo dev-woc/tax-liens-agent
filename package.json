@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/auth.test.ts src/lib/geography.test.ts src/lib/sources/policy.test.ts src/lib/sources/sullivan.test.ts src/lib/sources/sullivan.fixture.test.ts",
+    "test": "tsx --test src/lib/auth.test.ts src/lib/geography.test.ts src/lib/sources/policy.test.ts src/lib/sources/sullivan.test.ts src/lib/sources/sullivan.fixture.test.ts src/lib/sources/sullivan.dedup.test.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
     "db:local": "pglite-server --db=.pglite --port=54329 --max-connections=10",
