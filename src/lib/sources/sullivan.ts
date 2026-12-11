@@ -1,0 +1,215 @@
+// Sullivan & Sullivan Auctioneers (https://sullivan-auctioneers.com) — High-tier auctioneer calendar.
+//
+// The Massachusetts page lists each auction twice: a photo card and a list-view table row.
+// We parse only the table, found by its header text (`Date | Status | Street | City, ST |
+// Description`) because CSS classes were not observable when this was written. Only the Date
+// cell links to the detail page: /auction/{ID}/{slug}/.
+//
+// Postponed sales show the old date (no year) then the new date (with year) in one cell, and
+// appear again as an `on` row at the new date with the same ID; both collapse to one lead.
+// Deposit and registry refs exist only in PDF legal notices, so they are null here.
+
+import * as cheerio from "cheerio";
+import type { ExtractedLead, LeadStatus, LeadType, SourceResult } from "../types";
+import {
+  cleanStreet,
+  collapseWs,
+  dedupFingerprint,
+  displayAddress,
+  parseMonthNameDate,
+  parseTime,
+} from "../normalize";
+import { canonicalTargetTown } from "../geography";
+import { fetchText } from "./http";
+
+export const SOURCE_NAME = "Sullivan & Sullivan Auctioneers";
+export const SOURCE_ORIGIN = "https://sullivan-auctioneers.com";
+export const SOURCE_PAGE = "https://sullivan-auctioneers.com/massachusetts/";
+
+export interface ParsedDateCell {
+  sale_date: string | null;
+  sale_time: string | null;
+  /** Set when the cell carries an old and a new date. */
+  status_note: string | null;
+}
+
+/** "Fri. Dec. 11 at 2 pm Tue. Jan. 19, 2027 at 12 pm" -> new date 2027-01-19, "12:00 PM". */
+export function parseDateCell(raw: string): ParsedDateCell {
+  const text = collapseWs(raw);
+  const segments = text
+    .split(/(?=\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\.?\s+[A-Za-z]{3,9}\.?\s+\d)/)
+    .map((s) => collapseWs(s))
+    .filter(Boolean);
+  const last = segments.length ? segments[segments.length - 1] : text;
+  const sale_date = parseMonthNameDate(last);
+  const atIdx = last.lastIndexOf(" at ");
+  const sale_time = parseTime(atIdx >= 0 ? last.slice(atIdx + 4) : "");
+  const status_note = segments.length > 1 ? `Postponed from ${segments[0]}` : null;
+  return { sale_date, sale_time, status_note };
+}
+
+export interface ParsedCity {
+  town: string;
+  state: string | null;
+  municipal: boolean;
+  /** Raw remainder (prefix and state stripped); pass to canonicalTargetTown. */
+  raw: string;
+}
+
+/** "Town of TOWNSEND, MA" -> { town: "Townsend", state: "MA", municipal: true }. */
+export function parseCityCell(cell: string): ParsedCity {
+  let text = collapseWs(cell);
+  let state: string | null = null;
+  const st = text.match(/,\s*([A-Za-z]{2})\s*$/);
+  if (st) {
+    state = st[1].toUpperCase();
+    text = text.slice(0, st.index).trim();
+  }
+  const prefix = /^(town|city)\s+of\s+/i;
+  const municipal = prefix.test(text);
+  const raw = text.replace(prefix, "").trim();
+  const town =
+    canonicalTargetTown(raw) ??
+    collapseWs(raw.replace(/\([^)]*\)/g, " "))
+      .toLowerCase()
+      .replace(/\b([a-z])/g, (m) => m.toUpperCase());
+  return { town, state, municipal, raw };
+}
+
+export function mapStatus(raw: string): { status: LeadStatus; note: string | null } {
+  const s = collapseWs(raw).toLowerCase();
+  if (s === "on") return { status: "Upcoming", note: null };
+  if (s.startsWith("postpone")) return { status: "Postponed", note: null };
+  if (s.startsWith("cancel")) return { status: "Cancelled", note: null };
+  if (/sold|buy.?back|closed/.test(s)) return { status: "Closed", note: null };
+  return { status: "Upcoming", note: s ? collapseWs(raw) : null };
+}
+
+export interface SullivanRow {
+  date: string;
+  href: string | null;
+  status: string;
+  street: string;
+  city: string;
+  description: string;
+}
+
+function absoluteUrl(href: string | null): string | null {
+  if (!href) return null;
+  try {
+    return new URL(href, SOURCE_ORIGIN).toString();
+  } catch {
+    return null;
+  }
+}
+
+/** Convert a table row to a lead; null if the row is out of area / not Massachusetts. */
+export function rowToLead(row: SullivanRow): ExtractedLead | null {
+  const city = parseCityCell(row.city);
+  if (city.state !== "MA") return null;
+  const canonical = canonicalTargetTown(city.raw);
+  if (!canonical) return null;
+
+  const { sale_date, sale_time, status_note: dateNote } = parseDateCell(row.date);
+  const { status, note: statusNote } = mapStatus(row.status);
+  const street = cleanStreet(row.street);
+  const description = collapseWs(row.description);
+  const text = `${street} ${description}`;
+
+  let lead_type: LeadType = "Mortgage foreclosure auction";
+  if (city.municipal || /tax\s*title|tax taking/i.test(text)) lead_type = "Tax-title foreclosure";
+  else if (/183A|condominium association/i.test(text)) lead_type = "Condo lien foreclosure auction";
+
+  return {
+    address: displayAddress(street, canonical, "MA"),
+    street,
+    town: canonical,
+    sale_date,
+    sale_time,
+    lead_type,
+    property_type: description,
+    deposit_usd: null,
+    registry_ref: null,
+    status,
+    source_name: SOURCE_NAME,
+    source_url: absoluteUrl(row.href) ?? SOURCE_PAGE,
+    status_note: [dateNote, statusNote].filter(Boolean).join("; ") || null,
+  };
+}
+
+/** Collapse postponement pairs: one lead per property, keeping the latest sale date. */
+export function pickPerProperty(leads: ExtractedLead[]): ExtractedLead[] {
+  const byFp = new Map<string, ExtractedLead>();
+  for (const l of leads) {
+    const fp = dedupFingerprint(l.street, l.town);
+    const prev = byFp.get(fp);
+    if (!prev || (l.sale_date ?? "") > (prev.sale_date ?? "")) byFp.set(fp, l);
+  }
+  return [...byFp.values()];
+}
+
+const REQUIRED_HEADERS = ["date", "status", "street", "description"];
+
+/** Extract rows from the table whose header cells include date/status/street/description. */
+export function extractRows(html: string): SullivanRow[] {
+  const $ = cheerio.load(html);
+  const rows: SullivanRow[] = [];
+  $("table").each((_, table) => {
+    if (rows.length) return;
+    const trs = $(table).find("tr").toArray();
+    const headerTr = trs.find((tr) => $(tr).find("th").length > 0) ?? trs[0];
+    if (!headerTr) return;
+    const headers = $(headerTr)
+      .children("th,td")
+      .map((__, c) => collapseWs($(c).text()).toLowerCase())
+      .get();
+    if (!REQUIRED_HEADERS.every((h) => headers.includes(h))) return;
+    const dateIdx = headers.indexOf("date");
+    const statusIdx = headers.indexOf("status");
+    const streetIdx = headers.indexOf("street");
+    const descIdx = headers.indexOf("description");
+    const cityIdx = headers.findIndex((h) => h.startsWith("city"));
+    for (const tr of trs) {
+      if (tr === headerTr) continue;
+      const tds = $(tr).children("td");
+      if (tds.length === 0) continue;
+      const cell = (i: number) => (i >= 0 && i < tds.length ? collapseWs($(tds[i]).text()) : "");
+      const href =
+        $(tds[dateIdx]).find("a[href*='/auction/']").first().attr("href") ?? null;
+      rows.push({
+        date: cell(dateIdx),
+        href,
+        status: cell(statusIdx),
+        street: cell(streetIdx),
+        city: cell(cityIdx),
+        description: cell(descIdx),
+      });
+    }
+  });
+  return rows;
+}
+
+export function parseSullivanPage(html: string): { totalRows: number; leads: ExtractedLead[] } {
+  const rows = extractRows(html);
+  const leads = rows.map(rowToLead).filter((l): l is ExtractedLead => l !== null);
+  return { totalRows: rows.length, leads: pickPerProperty(leads) };
+}
+
+export async function fetchSullivan(): Promise<SourceResult> {
+  const res = await fetchText(SOURCE_PAGE);
+  if (!res.ok) return { ok: false, source: SOURCE_NAME, reason: res.reason, detail: res.detail };
+  try {
+    const { totalRows, leads } = parseSullivanPage(res.text);
+    if (totalRows === 0) {
+      return {
+        ok: false,
+        source: SOURCE_NAME,
+        reason: "parse_error",
+        detail: "No auction table (Date/Status/Street/Description) found — page layout may have changed",
+      };
+    }
+    return { ok: true, source: SOURCE_NAME, totalRows, leads };
+  } catch (err) {
+    return { ok: false, source: SOURCE_NAME, reason: "parse_error", detail: (err as Error).message };
+  }
+}

@@ -21,7 +21,7 @@ import { normalizeStreet } from "./normalize";
 export const SOURCE_TIERS: Record<string, Confidence> = {
   "Bay State Auction": "High",
   "Paul E. Saperstein Co.": "High",
-  "Harmon Law": "High",
+  "Sullivan & Sullivan Auctioneers": "High",
   // Future (not in v0.5): local newspapers -> "Medium"; RealtyTrac / Foreclosure.com /
   // Auction.com / Hubzu -> "Low".
 };

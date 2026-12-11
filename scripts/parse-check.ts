@@ -1,11 +1,11 @@
 // Parse-only check against live pages (or saved HTML files). No database needed.
 // Usage:
 //   npm run parse-check                       # fetch live pages
-//   npm run parse-check -- bsa.html pesco.html  # parse saved copies instead
+//   npm run parse-check -- bsa.html pesco.html sullivan.html  # parse saved copies instead
 import { readFileSync } from "node:fs";
 import { parseBayStatePage, SOURCE_PAGE as BSA_PAGE } from "../src/lib/sources/baystateauction";
 import { parsePescoPage, SOURCE_PAGE as PESCO_PAGE } from "../src/lib/sources/pesco";
-import { fetchHarmonLaw } from "../src/lib/sources/harmonlaw";
+import { parseSullivanPage, SOURCE_PAGE as SULLIVAN_PAGE } from "../src/lib/sources/sullivan";
 import { fetchText } from "../src/lib/sources/http";
 
 async function load(fileArg: string | undefined, url: string): Promise<string> {
@@ -16,7 +16,7 @@ async function load(fileArg: string | undefined, url: string): Promise<string> {
 }
 
 async function main() {
-  const [bsaFile, pescoFile] = process.argv.slice(2);
+  const [bsaFile, pescoFile, sullivanFile] =process.argv.slice(2);
 
   const bsa = parseBayStatePage(await load(bsaFile, BSA_PAGE));
   console.log(`\n== Bay State Auction: ${bsa.totalRows} rows on page, ${bsa.leads.length} in area ==`);
@@ -26,10 +26,9 @@ async function main() {
   console.log(`\n== pesco.com: ${pesco.totalRows} blocks on page, ${pesco.leads.length} in area ==`);
   console.table(pesco.leads.map((l) => ({ address: l.address, date: l.sale_date, time: l.sale_time, status: l.status, type: l.lead_type, deposit: l.deposit_usd })));
 
-  if (!bsaFile) {
-    const h = await fetchHarmonLaw();
-    console.log(`\n== Harmon Law: ${h.ok ? "ok" : `${h.reason} — ${h.detail}`} ==`);
-  }
+  const sullivan = parseSullivanPage(await load(sullivanFile, SULLIVAN_PAGE));
+  console.log(`\n== Sullivan & Sullivan: ${sullivan.totalRows} rows on page, ${sullivan.leads.length} in area ==`);
+  console.table(sullivan.leads.map((l) => ({ address: l.address, date: l.sale_date, time: l.sale_time, status: l.status, type: l.lead_type })));
 }
 
 main().catch((e) => {

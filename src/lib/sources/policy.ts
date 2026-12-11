@@ -35,13 +35,13 @@ export const SOURCE_POLICIES: Record<string, SourcePolicy> = {
     notes:
       "No ToS or privacy page published. robots.txt: User-agent * with empty Disallow. All rights reserved.",
   },
-  "Harmon Law": {
+  "Sullivan & Sullivan Auctioneers": {
     tosUrl: null,
-    tosReviewedOn: null,
-    robotsAllows: null,
+    tosReviewedOn: "2026-12-11",
+    robotsAllows: true,
     maxRequestsPerDay: 1,
-    unreachable: true,
-    notes: "Not reviewed: site unreachable, skipped on every run. Review before it is ever enabled.",
+    notes:
+      "robots.txt: User-agent * with Crawl-delay 30 and no Disallow. No ToS or privacy link in the header or footer. Footer: \"© 2026 Sullivan & Sullivan Auctioneers, LLC. All rights reserved.\" One GET of the MA page per run.",
   },
 };
 

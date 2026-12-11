@@ -222,8 +222,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
           <a className="text-sky-700 hover:underline" href={MIDDLESEX_SOURCE_URL} target="_blank" rel="noreferrer">
             official list
           </a>
-          ) plus any Middlesex South/North registry filing. Sources: Bay State Auction, Paul E. Saperstein Co. (pesco.com). Harmon Law is currently
-          unreachable and skipped.
+          ) plus any Middlesex South/North registry filing. Sources: Bay State Auction, Paul E. Saperstein Co. (pesco.com), Sullivan &amp; Sullivan Auctioneers.
         </p>
         <p className="mt-1 text-xs text-slate-500">
           {run
