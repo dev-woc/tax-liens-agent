@@ -12,7 +12,10 @@ export interface SourcePolicy {
   robotsAllows: boolean | null;
   /** Maximum requests per source per day that the review covers. */
   maxRequestsPerDay: number;
-  /** True if the source is known unreachable and skipped on every run (no live scrape). */
+  /**
+   * No current source sets this (Harmon Law, the last one, was removed in WAY-103/WAY-30). It is
+   * kept so a future dead source can be parked without failing the policy tests, which read it.
+   */
   unreachable?: boolean;
   notes: string;
 }

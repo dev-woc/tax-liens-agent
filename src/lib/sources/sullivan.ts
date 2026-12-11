@@ -2,8 +2,14 @@
 //
 // The Massachusetts page lists each auction twice: a photo card and a list-view table row.
 // We parse only the table, found by its header text (`Date | Status | Street | City, ST |
-// Description`) because CSS classes were not observable when this was written. Only the Date
-// cell links to the detail page: /auction/{ID}/{slug}/.
+// Description`, verbatim from the page as fetched 2026-12-11 via a markdown converter; raw
+// tags/classes were not observable, so <th> and <td> header cells are both handled; the fixture
+// __fixtures__/sullivan-ma.html is a reconstruction). Only the Date cell links to the detail
+// page: /auction/{ID}/{slug}/. IDs are not unique per row, so we dedupe by street+town.
+//
+// Municipal rows ("Town of X, MA", street "Held at <venue>") are multi-property tax-title sales:
+// the venue is not the property, so street/address are built from town + description and the
+// venue goes into status_note.
 //
 // Postponed sales show the old date (no year) then the new date (with year) in one cell, and
 // appear again as an `on` row at the new date with the same ID; both collapse to one lead.
@@ -112,16 +118,25 @@ export function rowToLead(row: SullivanRow): ExtractedLead | null {
 
   const { sale_date, sale_time, status_note: dateNote } = parseDateCell(row.date);
   const { status, note: statusNote } = mapStatus(row.status);
-  const street = cleanStreet(row.street);
   const description = collapseWs(row.description);
+  const rawStreet = collapseWs(row.street);
+  const municipal = city.municipal || /^held at\b/i.test(rawStreet);
+  // Municipal sales cover many properties; "Held at ..." is the venue, not the property.
+  const street = municipal
+    ? `Town of ${canonical} tax-title auction: ${description}`
+    : cleanStreet(row.street);
+  const address = municipal
+    ? `Town of ${canonical} tax-title auction (${description}), ${canonical}, MA`
+    : displayAddress(street, canonical, "MA");
+  const venueNote = municipal && rawStreet ? `Venue: ${rawStreet}` : null;
   const text = `${street} ${description}`;
 
   let lead_type: LeadType = "Mortgage foreclosure auction";
-  if (city.municipal || /tax\s*title|tax taking/i.test(text)) lead_type = "Tax-title foreclosure";
+  if (municipal || /tax\s*title|tax taking/i.test(text)) lead_type = "Tax-title foreclosure";
   else if (/183A|condominium association/i.test(text)) lead_type = "Condo lien foreclosure auction";
 
   return {
-    address: displayAddress(street, canonical, "MA"),
+    address,
     street,
     town: canonical,
     sale_date,
@@ -133,7 +148,7 @@ export function rowToLead(row: SullivanRow): ExtractedLead | null {
     status,
     source_name: SOURCE_NAME,
     source_url: absoluteUrl(row.href) ?? SOURCE_PAGE,
-    status_note: [dateNote, statusNote].filter(Boolean).join("; ") || null,
+    status_note: [venueNote, dateNote, statusNote].filter(Boolean).join("; ") || null,
   };
 }
 

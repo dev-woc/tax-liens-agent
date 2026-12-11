@@ -63,7 +63,8 @@ test("municipal Townsend row is a tax-title lead", () => {
   const t = leads.find((l) => l.town === "Townsend");
   assert.ok(t);
   assert.equal(t.lead_type, "Tax-title foreclosure");
-  assert.match(t.street, /^Held at/);
+  assert.doesNotMatch(t.street, /^Held at/i);
+  assert.match(t.street, /20 Properties/);
   assert.equal(t.source_name, SOURCE_NAME);
 });
 
