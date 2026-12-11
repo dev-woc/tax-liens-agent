@@ -1,40 +1,34 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  MIDDLESEX_MUNICIPALITIES,
-  MIDDLESEX_NORTH_REGISTRY_TOWNS,
-  MIDDLESEX_SOURCE_URL,
+  GEOGRAPHY_LABEL,
   canonicalTargetTown,
   isInTargetArea,
   isTargetTown,
 } from "./geography";
+import { digestFooter } from "./digest";
 import { parseBayStatePage } from "./sources/baystateauction";
 import { parsePescoPage } from "./sources/pesco";
 
-test("municipality list is the 54 Middlesex County municipalities", () => {
-  assert.equal(MIDDLESEX_MUNICIPALITIES.length, 54);
-  assert.equal(new Set(MIDDLESEX_MUNICIPALITIES).size, 54);
-  const names: readonly string[] = MIDDLESEX_MUNICIPALITIES;
-  for (const t of ["Melrose", "Lowell", "Cambridge", "Framingham", "Everett", ...MIDDLESEX_NORTH_REGISTRY_TOWNS]) {
-    assert.ok(names.includes(t), `${t} missing`);
-  }
-  for (const t of ["Saugus", "Worcester", "Boston"]) assert.ok(!names.includes(t), `${t} should not be listed`);
-  assert.equal(MIDDLESEX_NORTH_REGISTRY_TOWNS.length, 10);
-  assert.ok(MIDDLESEX_SOURCE_URL.endsWith("/divisions/cis/county-list.htm"));
+test("geography is statewide", () => {
+  assert.equal(GEOGRAPHY_LABEL, "Massachusetts");
 });
 
 test("town predicate", () => {
-  for (const t of ["LOWELL", "Cambridge", "framingham", "Tyngsboro", "Boxboro", "NORTH CHELMSFORD (Chelmsford)"]) {
+  for (const t of ["Worcester", "Springfield", "Barnstable", "Boston", "Melrose", "Tyngsboro", "NORTH CHELMSFORD (Chelmsford)"]) {
     assert.ok(isTargetTown(t), t);
   }
-  for (const t of ["Worcester", "Saugus", "SOUTH WEYMOUTH (Weymouth)"]) assert.ok(!isTargetTown(t), t);
+  assert.ok(!isTargetTown(""));
+  assert.ok(!isTargetTown("   "));
   assert.equal(canonicalTargetTown("Tyngsboro"), "Tyngsborough");
   assert.equal(canonicalTargetTown("NORTH CHELMSFORD (Chelmsford)"), "Chelmsford");
 });
 
-test("registry rule keeps out-of-county towns", () => {
-  assert.ok(isInTargetArea({ town: "Worcester", registry_ref: "Middlesex South Bk 1, Pg 2" }));
-  assert.ok(!isInTargetArea({ town: "Worcester", registry_ref: null }));
+test("isInTargetArea is statewide", () => {
+  for (const town of ["Worcester", "Springfield", "Barnstable"]) {
+    assert.ok(isInTargetArea({ town, registry_ref: null }), town);
+  }
+  assert.ok(!isInTargetArea({ town: "", registry_ref: "Middlesex South Bk 1, Pg 2" }));
 });
 
 const row = (id: string, city: string, text = "Single family") => ({
@@ -48,7 +42,7 @@ const row = (id: string, city: string, text = "Single family") => ({
   link: "",
 });
 
-test("parseBayStatePage filters to Middlesex County", () => {
+test("parseBayStatePage keeps all MA rows and drops non-MA", () => {
   const rows = [
     row("1", "LOWELL"),
     row("2", "Cambridge"),
@@ -56,15 +50,18 @@ test("parseBayStatePage filters to Middlesex County", () => {
     row("4", "Worcester"),
     row("5", "NORTH CHELMSFORD (Chelmsford)"),
     row("6", "Worcester", "Condo MIDDLESEX SOUTH: Bk 123, Pg 45"),
+    row("7", "Springfield"),
+    { ...row("8", "Nashua"), state: "NH" },
   ];
   const html = `<html><script>var Auctions = ${JSON.stringify(rows)};</script></html>`;
   const { totalRows, leads } = parseBayStatePage(html);
-  assert.equal(totalRows, 6);
+  assert.equal(totalRows, 8);
   assert.deepEqual(
     leads.map((l) => l.street).sort(),
-    ["1 Main Street", "2 Main Street", "3 Main Street", "5 Main Street", "6 Main Street"],
+    ["1 Main Street", "2 Main Street", "3 Main Street", "4 Main Street", "5 Main Street", "6 Main Street", "7 Main Street"],
   );
-  assert.ok(!leads.some((l) => l.street === "4 Main Street"));
+  assert.ok(leads.some((l) => l.street === "4 Main Street"));
+  assert.ok(!leads.some((l) => l.street === "8 Main Street"));
 });
 
 function pescoBlock(id: string, town: string, street: string, zip: string): string {
@@ -77,9 +74,22 @@ function pescoBlock(id: string, town: string, street: string, zip: string): stri
 </div>`;
 }
 
-test("parsePescoPage filters to Middlesex County", () => {
+test("parsePescoPage keeps MA towns statewide", () => {
   const html = `<html><body>${pescoBlock("1001", "Cambridge", "10 Oak Street", "02139")}${pescoBlock("1002", "Worcester", "20 Elm Street", "01601")}</body></html>`;
   const { totalRows, leads } = parsePescoPage(html);
   assert.equal(totalRows, 2);
-  assert.deepEqual(leads.map((l) => l.town), ["Cambridge"]);
+  assert.deepEqual(leads.map((l) => l.town), ["Cambridge", "Worcester"]);
+});
+
+test("parsePescoPage drops non-MA addresses", () => {
+  const nh = pescoBlock("1003", "Nashua", "5 Pine Street", "03060").replaceAll(", MA", ", NH");
+  const html = `<html><body>${pescoBlock("1002", "Worcester", "20 Elm Street", "01601")}${nh}</body></html>`;
+  const { leads } = parsePescoPage(html);
+  assert.deepEqual(leads.map((l) => l.town), ["Worcester"]);
+});
+
+test("digest footer is statewide", () => {
+  const f = digestFooter(new Date(0), new Date(0));
+  assert.ok(f.includes("Massachusetts"));
+  assert.ok(!f.includes("Middlesex"));
 });

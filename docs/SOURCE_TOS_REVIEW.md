@@ -18,7 +18,7 @@ Reviewed: **2026-12-10**. Code counterpart: `src/lib/sources/policy.ts` (`SOURCE
 - **robots.txt:** could not be confirmed to exist. The www URL returned homepage HTML instead of a robots file. No directive blocking crawling found.
 - **Copyright:** "Copyright 2026 Bay State Auction Co., Inc. All Rights Reserved".
 - **Accuracy notes:** "Sometimes other websites will list our auctions on their calendars, but their information may not be up to date"; "Always check the status of the auction you are interested in attending at the Bay State Auction website."; "Postponements and cancellations can happen up to the last minute."
-- **Footprint:** one GET per run via `src/lib/sources/http.ts`, weekly cron (`0 13 * * 1`), plus the manual `/api/run` trigger. One statewide page, filtered to the 54 Middlesex towns; adding towns adds no requests.
+- **Footprint:** one GET per run via `src/lib/sources/http.ts`, weekly cron (`0 13 * * 1`), plus the manual `/api/run` trigger. One statewide page, filtered to MA (statewide); adding towns adds no requests.
 - **Verdict:** low risk at the current footprint.
 
 ## Paul E. Saperstein Co. (pesco.com)
