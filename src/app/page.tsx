@@ -91,7 +91,7 @@ function LeadsTable({ rows, sp, sortable }: { rows: LeadRow[]; sp: SP; sortable:
     );
   };
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div className="max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
       <table className="min-w-full text-sm">
         <thead className="bg-slate-100 text-slate-700">
           <tr>
@@ -142,12 +142,12 @@ function LeadsTable({ rows, sp, sortable }: { rows: LeadRow[]; sp: SP; sortable:
 
 function WhatChanged({ rows }: { rows: StatusHistoryRow[] }) {
   return (
-    <aside className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <aside className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <h2 className="mb-2 text-base font-semibold">What changed</h2>
       {rows.length === 0 ? (
         <p className="text-sm text-slate-500">No recorded changes yet — run the pipeline.</p>
       ) : (
-        <ul className="space-y-1.5 text-sm">
+        <ul className="space-y-1.5 text-sm break-words [overflow-wrap:anywhere]">
           {rows.map((h) => (
             <li key={h.id} className="leading-snug">{describeChange(h)}</li>
           ))}
@@ -160,7 +160,7 @@ function WhatChanged({ rows }: { rows: StatusHistoryRow[] }) {
 export default function Page(props: PageProps<"/">) {
   // cacheComponents is on: request-time data (searchParams, DB) must sit under <Suspense>.
   return (
-    <Suspense fallback={<main className="mx-auto max-w-7xl p-6 text-sm text-slate-500">Loading leads…</main>}>
+    <Suspense fallback={<main className="mx-auto w-full min-w-0 max-w-7xl p-6 text-sm text-slate-500">Loading leads…</main>}>
       <Dashboard searchParams={props.searchParams} />
     </Suspense>
   );
@@ -171,9 +171,9 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
 
   if (!databaseUrl()) {
     return (
-      <main className="mx-auto max-w-3xl p-8">
-        <h1 className="text-xl font-bold">Database not configured</h1>
-        <p className="mt-2 text-slate-600">
+      <main className="mx-auto w-full min-w-0 max-w-3xl p-8">
+        <h1 className="text-xl font-bold break-words">Database not configured</h1>
+        <p className="mt-2 text-slate-600 [overflow-wrap:anywhere]">
           Set <code>DATABASE_URL</code> or <code>POSTGRES_URL</code>, run <code>npm run db:migrate</code>, then{" "}
           <code>npm run pipeline</code>. See README.md.
         </p>
@@ -188,10 +188,10 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
     [leads, history, run] = await Promise.all([listLeads(), recentHistory(15), lastRun()]);
   } catch (err) {
     return (
-      <main className="mx-auto max-w-3xl p-8">
-        <h1 className="text-xl font-bold">Could not load leads</h1>
-        <pre className="mt-2 whitespace-pre-wrap text-sm text-rose-700">{(err as Error).message}</pre>
-        <p className="mt-2 text-slate-600">Has <code>npm run db:migrate</code> been run against this database?</p>
+      <main className="mx-auto w-full min-w-0 max-w-3xl p-8">
+        <h1 className="text-xl font-bold break-words">Could not load leads</h1>
+        <pre className="mt-2 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm text-rose-700">{(err as Error).message}</pre>
+        <p className="mt-2 text-slate-600 [overflow-wrap:anywhere]">Has <code>npm run db:migrate</code> been run against this database?</p>
       </main>
     );
   }
@@ -213,8 +213,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const towns = [...new Set(leads.map((l) => l.town))].sort();
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 p-6">
-      <header>
+    <main className="mx-auto w-full min-w-0 max-w-7xl space-y-6 p-6">
+      <header className="min-w-0 break-words">
         <h1 className="text-2xl font-bold">Distressed Property Leads — Massachusetts</h1>
         <p className="text-sm text-slate-600">
           All Massachusetts cities and towns. Sources: Bay State Auction, Paul E. Saperstein Co. (pesco.com),
@@ -228,19 +228,19 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
         </p>
       </header>
 
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-sm">
-        <label className="flex flex-col">
+      <form method="get" className="flex min-w-0 flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm shadow-sm">
+        <label className="flex min-w-0 max-w-full flex-col">
           <span className="text-xs text-slate-500">Town</span>
-          <select name="town" defaultValue={townFilter ?? ""} className="rounded border border-slate-300 px-2 py-1">
+          <select name="town" defaultValue={townFilter ?? ""} className="max-w-full rounded border border-slate-300 px-2 py-1">
             <option value="">All towns</option>
             {towns.map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
           </select>
         </label>
-        <label className="flex flex-col">
+        <label className="flex min-w-0 max-w-full flex-col">
           <span className="text-xs text-slate-500">Status</span>
-          <select name="status" defaultValue={statusFilter ?? ""} className="rounded border border-slate-300 px-2 py-1">
+          <select name="status" defaultValue={statusFilter ?? ""} className="max-w-full rounded border border-slate-300 px-2 py-1">
             <option value="">All statuses</option>
             {STATUSES.map((s) => (
               <option key={s} value={s}>{s}</option>
@@ -262,8 +262,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
         </span>
       </form>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-        <section>
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <section className="min-w-0">
           {main.length === 0 ? (
             <p className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
               {leads.length === 0
@@ -277,7 +277,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
         <WhatChanged rows={history} />
       </div>
 
-      <section className="space-y-2 border-t-4 border-dashed border-rose-200 pt-4">
+      <section className="min-w-0 space-y-2 border-t-4 border-dashed border-rose-200 pt-4">
         <h2 className="text-lg font-semibold text-rose-900">Unverified leads ({unverified.length})</h2>
         <p className="text-xs text-slate-600">
           Low-confidence leads not yet corroborated by a High-tier source (address + date, or address + registry
