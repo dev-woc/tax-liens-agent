@@ -7,7 +7,9 @@
 // __fixtures__/sullivan-ma.html is a real capture of the table, taken 2026-12-11). Only the Date
 // cell links to the detail page: /auction/{ID}/{slug}/. IDs are not unique per row, so we dedupe
 // by street+town, and also by ID when one auction is listed both as a "Held at" venue row and at
-// its real street (Westwood-style; the street, city text and description all differ).
+// its real street (Westwood-style; the street, city text and description all differ). The fixture
+// has 37 rows and three duplicated IDs (21742, 22150, 22071); because the target area is
+// statewide since WAY-104, every Massachusetts row is kept and the duplicates collapse 37 -> 34.
 //
 // Municipal rows ("Town of X, MA", street "Held at <venue>") are multi-property tax-title sales:
 // the venue is not the property, so street/address are built from town + description and the
@@ -24,10 +26,11 @@ import {
   collapseWs,
   dedupFingerprint,
   displayAddress,
+  normalizeTown,
   parseMonthNameDate,
   parseTime,
 } from "../normalize";
-import { canonicalTargetTown } from "../geography";
+import { canonicalTargetTown, isInTargetArea } from "../geography";
 import { fetchText } from "./http";
 
 export const SOURCE_NAME = "Sullivan & Sullivan Auctioneers";
@@ -76,11 +79,8 @@ export function parseCityCell(cell: string): ParsedCity {
   const prefix = /^(town|city)\s+of\s+/i;
   const municipal = prefix.test(text);
   const raw = text.replace(prefix, "").trim();
-  const town =
-    canonicalTargetTown(raw) ??
-    collapseWs(raw.replace(/\([^)]*\)/g, " "))
-      .toLowerCase()
-      .replace(/\b([a-z])/g, (m) => m.toUpperCase());
+  // Canonical name via geography.ts (statewide since WAY-104: any municipality resolves).
+  const town = canonicalTargetTown(raw) ?? normalizeTown(raw);
   return { town, state, municipal, raw };
 }
 
@@ -115,8 +115,9 @@ function absoluteUrl(href: string | null): string | null {
 export function rowToLead(row: SullivanRow): ExtractedLead | null {
   const city = parseCityCell(row.city);
   if (city.state !== "MA") return null;
-  const canonical = canonicalTargetTown(city.raw);
-  if (!canonical) return null;
+  // Statewide (WAY-104): geography.ts owns the in-area rule; we only supply the town.
+  if (!isInTargetArea({ town: city.town, registry_ref: null })) return null;
+  const canonical = city.town;
 
   const { sale_date, sale_time, status_note: dateNote } = parseDateCell(row.date);
   const { status, note: statusNote } = mapStatus(row.status);

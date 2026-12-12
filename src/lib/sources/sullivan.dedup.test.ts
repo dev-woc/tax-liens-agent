@@ -54,8 +54,14 @@ test("three rows for one street (postponed, postponed, on) collapse to the lates
   assert.match(leads[0].status_note ?? "", /Postponed from/);
 });
 
-test("real fixture: 37 rows, in-area towns are Natick and Townsend", () => {
+test("real fixture: 37 rows, statewide so every MA town is in area", () => {
   const { totalRows, leads } = parseSullivanPage(FIXTURE);
   assert.equal(totalRows, 37);
-  assert.deepEqual(leads.map((l) => l.town).sort(), ["Natick", "Townsend"]);
+  // WAY-104 broadened the target area to all of Massachusetts: no MA town is filtered out,
+  // and the three duplicated auction IDs (21742, 22150, 22071) collapse to one lead each.
+  assert.equal(leads.length, 34);
+  const towns = leads.map((l) => l.town);
+  for (const town of ["Natick", "Townsend", "Canton", "Stoughton", "Roxbury", "Westwood", "New Bedford"]) {
+    assert.ok(towns.includes(town), town);
+  }
 });

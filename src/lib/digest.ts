@@ -10,10 +10,15 @@
 
 import { getPool } from "./db";
 import { describeChange, saleDateLabel, streetTown } from "./format";
-import { GEOGRAPHY_LABEL, MIDDLESEX_SOURCE_URL } from "./geography";
+import { GEOGRAPHY_LABEL } from "./geography";
 import type { LeadRow, StatusHistoryRow } from "./types";
 import type { SourceSummary } from "./pipeline";
 
+
+/** Footer line of the digest (exported for tests). */
+export function digestFooter(generatedAt: Date, since: Date): string {
+  return `_Generated ${generatedAt.toISOString()} · changes since ${since.toISOString()} · area: all Massachusetts cities and towns_`;
+}
 
 export interface Digest {
   since: string;
@@ -74,9 +79,7 @@ export async function buildDigest(opts: { since?: Date } = {}): Promise<Digest> 
   const lines: string[] = [];
   lines.push(`# Distressed-property digest — ${GEOGRAPHY_LABEL}`);
   lines.push("");
-  lines.push(
-    `_Generated ${generatedAt.toISOString()} · changes since ${since.toISOString()} · area: all 54 Middlesex County municipalities (+ any Middlesex South/North registry filings) — list: ${MIDDLESEX_SOURCE_URL}_`,
-  );
+  lines.push(digestFooter(generatedAt, since));
   lines.push("");
 
   if (newLeads.length === 0 && changes.length === 0) {

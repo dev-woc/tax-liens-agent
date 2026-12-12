@@ -18,7 +18,7 @@ Reviewed: **2026-12-10**. Code counterpart: `src/lib/sources/policy.ts` (`SOURCE
 - **robots.txt:** could not be confirmed to exist. The www URL returned homepage HTML instead of a robots file. No directive blocking crawling found.
 - **Copyright:** "Copyright 2026 Bay State Auction Co., Inc. All Rights Reserved".
 - **Accuracy notes:** "Sometimes other websites will list our auctions on their calendars, but their information may not be up to date"; "Always check the status of the auction you are interested in attending at the Bay State Auction website."; "Postponements and cancellations can happen up to the last minute."
-- **Footprint:** one GET per run via `src/lib/sources/http.ts`, weekly cron (`0 13 * * 1`), plus the manual `/api/run` trigger. One statewide page, filtered to the 54 Middlesex towns; adding towns adds no requests.
+- **Footprint:** one GET per run via `src/lib/sources/http.ts`, weekly cron (`0 13 * * 1`), plus the manual `/api/run` trigger. One statewide page, filtered to MA (statewide); adding towns adds no requests.
 - **Verdict:** low risk at the current footprint.
 
 ## Paul E. Saperstein Co. (pesco.com)
@@ -50,7 +50,7 @@ Reviewed: **2026-12-10**. Code counterpart: `src/lib/sources/policy.ts` (`SOURCE
 - **robots.txt:** exactly `User-agent: *` and `Crawl-delay: 30`. Nothing is disallowed. A 30-second crawl delay is irrelevant at 1 request per day.
 - **Copyright:** "© 2026 Sullivan & Sullivan Auctioneers, LLC. All rights reserved."
 - **Footprint:** one GET per weekly run, of the MA page only (`/massachusetts/`). No detail pages or legal-notice PDFs (`/public_docs/…`) are fetched.
-- **Markup:** the MA page has 37 list rows; 3 auction IDs repeat (Stoughton 21742, New Bedford 22150, Westwood 22071), and 2 rows are in area (Natick, Townsend). The fixture `src/lib/sources/__fixtures__/sullivan-ma.html` is a real capture of the `<table>` taken 2026-12-11 (node `fetch` with the project User-Agent; curl is not available to the coding agent). Header cells are bare `<th>` inside `<thead>`. The parser locates the table by its header text. Westwood's venue row and street row are merged by auction ID.
+- **Markup:** the MA page has 37 list rows; 3 auction IDs repeat (Stoughton 21742, New Bedford 22150, Westwood 22071), so the page parses to 34 leads. The target area is statewide since WAY-104, so all 34 are in area. The fixture `src/lib/sources/__fixtures__/sullivan-ma.html` is a real capture of the `<table>` taken 2026-12-11 (node `fetch` with the project User-Agent; curl is not available to the coding agent). Header cells are bare `<th>` inside `<thead>`. The parser locates the table by its header text. Westwood's venue row and street row are merged by auction ID.
 - **Verdict:** low risk at the current footprint.
 
 ## Harmon Law

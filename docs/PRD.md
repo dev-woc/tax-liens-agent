@@ -30,7 +30,7 @@ The real estate downturn is creating more distressed inventory, but most of it i
 | Cook County, IL | High volume, overlapping city/county jurisdictions — dedup at scale |
 | Maricopa County, AZ | Annual lien-auction model distinct from judicial foreclosure — a different legal process type |
 | A rural Colorado county | PDF-only, non-tabular public notices — OCR/PDF extraction on messy source data |
-| Middlesex County, MA (all 54 municipalities; originally the Melrose pilot) | Small-town, fragmented-source case already piloted by hand — a known-good answer to test the agent against |
+| Massachusetts, statewide (originally the Melrose pilot in Middlesex County) | Small-town, fragmented-source case already piloted by hand — a known-good answer to test the agent against |
 
 The Melrose pilot already surfaced findings the agent needs to handle: the auctioneer calendars (Bay State Auction, Harmon Law, Paul E. Saperstein Co.) were reliable; Melrose itself publishes no tax-title list online; a public-notice keyword search came back empty for a town with no active filings; and listing aggregators were wrong on 2 of 2 spot-checked Melrose addresses, still showing resolved sales as active auctions.
 
@@ -106,11 +106,13 @@ A lead inherits High or Medium confidence directly from a High- or Medium-tier s
 2. **v0.5 (shipped 2026-12-10, real status below)** — automated 2 of the 3 planned auctioneer
    sources end to end; the third is a known limitation, not silently faked:
    - **Bay State Auction** (baystateauction.com) — working. Deterministic parser reads the
-     server-rendered `var Auctions = [...]` JS array on the MA auctions page; filters to all 54
-     Middlesex County municipalities and to any Middlesex South/North registry reference.
-     **Geography update (WAY-31/WAY-59):** the target geography is now all of Middlesex County,
-     MA (list: https://www.sec.state.ma.us/divisions/cis/county-list.htm), defined solely in
-     `src/lib/geography.ts`. Saugus was dropped because it is in Essex County.
+     server-rendered `var Auctions = [...]` JS array on the MA auctions page; keeps every
+     Massachusetts row (state MA, non-empty town).
+     **Geography update (WAY-31/WAY-59):** the target geography was all of Middlesex County,
+     MA, defined solely in `src/lib/geography.ts`.
+     **WAY-104 geography update:** the target geography is now all of Massachusetts (statewide).
+     No municipality list is kept; `isInTargetArea` accepts any lead with a town, and sources
+     enforce state = MA at parse time. No extra requests (sources already fetch one statewide page).
    - **Paul E. Saperstein Co.** — working, but at **pesco.com**, not saperstein.com (that domain
      now 301-redirects to an unrelated photography business and is dead). Deterministic HTML
      parser (cheerio) reads the real-estate auction calendar page. Registry book/page is not
@@ -122,9 +124,12 @@ A lead inherits High or Medium confidence directly from a High- or Medium-tier s
      Deterministic cheerio parser over the list-view table on the Massachusetts page
      (`/massachusetts/`), found by header text. Deposit and registry ref are null (they only
      appear in PDF legal notices). Municipal "Town of …" sales are tagged Tax-title foreclosure.
+     The page has 37 rows with three duplicated auction IDs (Stoughton 21742, New Bedford 22150,
+     Westwood 22071); the parser dedupes by street+town and by auction ID, yielding 34 leads.
+     Under the statewide target area (WAY-104) all 34 are in area.
    - Confirmed via an actual live pipeline run against the production Neon database on
      2026-12-10: 8 real leads stored (5 from Bay State Auction, 3 from pesco.com) across
-     Middlesex-area towns — none of Melrose itself, consistent with the v0 pilot's finding that
+     Middlesex-area towns (pre-WAY-104 scope) — none of Melrose itself, consistent with the v0 pilot's finding that
      Melrose publishes no active tax-title list and often has no live auctions.
    - Shipped: Next.js/TypeScript app, Postgres schema (leads + append-only
      `lead_status_history` + `pipeline_runs`), confidence scoring exactly per the "Verification

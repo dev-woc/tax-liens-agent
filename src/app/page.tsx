@@ -4,7 +4,6 @@
 import { Suspense } from "react";
 import { databaseUrl } from "@/lib/db";
 import { describeChange, saleDateLabel, shortDate, streetTown } from "@/lib/format";
-import { MIDDLESEX_MUNICIPALITIES, MIDDLESEX_SOURCE_URL } from "@/lib/geography";
 import { lastRun, listLeads, recentHistory } from "@/lib/queries";
 import type { Confidence, LeadRow, LeadStatus, StatusHistoryRow } from "@/lib/types";
 
@@ -211,18 +210,15 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
     .sort((a, b) => dir * compare(a, b, sort));
   const unverified = leads.filter(isUnverified);
 
-  const towns = [...new Set([...MIDDLESEX_MUNICIPALITIES, ...leads.map((l) => l.town)])].sort();
+  const towns = [...new Set(leads.map((l) => l.town))].sort();
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-6 p-6">
       <header>
-        <h1 className="text-2xl font-bold">Distressed Property Leads — Middlesex County, MA</h1>
+        <h1 className="text-2xl font-bold">Distressed Property Leads — Massachusetts</h1>
         <p className="text-sm text-slate-600">
-          All Middlesex County, MA municipalities (
-          <a className="text-sky-700 hover:underline" href={MIDDLESEX_SOURCE_URL} target="_blank" rel="noreferrer">
-            official list
-          </a>
-          ) plus any Middlesex South/North registry filing. Sources: Bay State Auction, Paul E. Saperstein Co. (pesco.com), Sullivan &amp; Sullivan Auctioneers.
+          All Massachusetts cities and towns. Sources: Bay State Auction, Paul E. Saperstein Co. (pesco.com),
+          Sullivan &amp; Sullivan Auctioneers.
         </p>
         <p className="mt-1 text-xs text-slate-500">
           {run

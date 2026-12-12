@@ -47,15 +47,17 @@ test("parseCityCell strips prefix and state", () => {
   assert.equal(c.state, "MA");
 });
 
-test("only Middlesex MA rows are kept, postponed pair collapses", () => {
+test("Massachusetts rows are kept (statewide), postponed pair collapses", () => {
   const { totalRows, leads } = parseSullivanPage(HTML);
   assert.equal(totalRows, 8);
   const towns = leads.map((l) => l.town).sort();
-  assert.deepEqual(towns, ["Cambridge", "Lowell", "Somerville", "Townsend"]);
+  // WAY-104: statewide, so Canton and Roxbury are in area; the NH row is still dropped.
+  assert.deepEqual(towns, ["Cambridge", "Canton", "Lowell", "Roxbury", "Somerville", "Townsend"]);
   const lowell = leads.filter((l) => l.town === "Lowell");
   assert.equal(lowell.length, 1);
   assert.equal(lowell[0].sale_date, "2027-01-19");
   assert.equal(lowell[0].sale_time, "11:00 AM");
+  assert.equal(leads.filter((l) => l.town === "Charlestown").length, 0);
 });
 
 test("municipal Townsend row is a tax-title lead", () => {
