@@ -37,9 +37,25 @@ Reviewed: **2026-12-10**. Code counterpart: `src/lib/sources/policy.ts` (`SOURCE
 - **Footprint:** same as above; one statewide page per run, once a week.
 - **Verdict:** low risk at the current footprint.
 
+## Sullivan & Sullivan Auctioneers (sullivan-auctioneers.com)
+
+- **Date reviewed:** 2026-12-11 (WAY-103)
+- **URLs checked:**
+  - https://sullivan-auctioneers.com/
+  - https://sullivan-auctioneers.com/calendar/
+  - https://sullivan-auctioneers.com/massachusetts/
+  - https://sullivan-auctioneers.com/auction-results/
+  - https://sullivan-auctioneers.com/robots.txt
+- **ToS found:** none published. No terms or privacy link appears in the header or footer.
+- **robots.txt:** exactly `User-agent: *` and `Crawl-delay: 30`. Nothing is disallowed. A 30-second crawl delay is irrelevant at 1 request per day.
+- **Copyright:** "© 2026 Sullivan & Sullivan Auctioneers, LLC. All rights reserved."
+- **Footprint:** one GET per weekly run, of the MA page only (`/massachusetts/`). No detail pages or legal-notice PDFs (`/public_docs/…`) are fetched.
+- **Markup:** the MA page has 37 list rows; 3 auction IDs repeat (Stoughton 21742, New Bedford 22150, Westwood 22071), so the page parses to 34 leads. The target area is statewide since WAY-104, so all 34 are in area. The fixture `src/lib/sources/__fixtures__/sullivan-ma.html` is a real capture of the `<table>` taken 2026-12-11 (node `fetch` with the project User-Agent; curl is not available to the coding agent). Header cells are bare `<th>` inside `<thead>`. The parser locates the table by its header text. Westwood's venue row and street row are merged by auction ID.
+- **Verdict:** low risk at the current footprint.
+
 ## Harmon Law
 
-Not reviewed (unreachable). The site times out from the build environment and is skipped on every run. It must be reviewed before it is ever enabled.
+Dropped per WAY-30 (unreachable everywhere); removed in WAY-103. `git revert` of the WAY-103 change restores the stub.
 
 ## Re-review triggers
 
@@ -48,5 +64,5 @@ Do a new review (and update `SOURCE_POLICIES`) if any of these happen:
 1. More than 1 request per source per day.
 2. Fetching detail pages or the pesco Legal Notice PDFs (each auction adds a request).
 3. Republishing listing text to third parties, or going multi-user (PRD v2).
-4. A ToS appearing on either site.
-5. Adding any new source (including enabling Harmon Law).
+4. A ToS appearing on any reviewed site.
+5. Adding any new source.

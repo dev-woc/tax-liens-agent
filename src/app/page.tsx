@@ -217,8 +217,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
       <header>
         <h1 className="text-2xl font-bold">Distressed Property Leads — Massachusetts</h1>
         <p className="text-sm text-slate-600">
-          All Massachusetts cities and towns. Sources: Bay State Auction, Paul E. Saperstein Co. (pesco.com). Harmon Law is currently
-          unreachable and skipped.
+          All Massachusetts cities and towns. Sources: Bay State Auction, Paul E. Saperstein Co. (pesco.com),
+          Sullivan &amp; Sullivan Auctioneers.
         </p>
         <p className="mt-1 text-xs text-slate-500">
           {run

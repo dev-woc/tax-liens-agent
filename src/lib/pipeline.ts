@@ -17,8 +17,8 @@ import {
 } from "./confidence";
 import { dedupFingerprint } from "./normalize";
 import { fetchBayStateAuction } from "./sources/baystateauction";
-import { fetchHarmonLaw } from "./sources/harmonlaw";
 import { fetchPesco } from "./sources/pesco";
+import { fetchSullivan } from "./sources/sullivan";
 import type { Confidence, ExtractedLead, LeadStatus, SourceResult } from "./types";
 
 export interface SourceSummary {
@@ -47,7 +47,7 @@ type Logger = (msg: string) => void;
 export const SOURCES: Array<{ name: string; fetch: () => Promise<SourceResult> }> = [
   { name: "Bay State Auction", fetch: fetchBayStateAuction },
   { name: "Paul E. Saperstein Co.", fetch: fetchPesco },
-  { name: "Harmon Law", fetch: fetchHarmonLaw },
+  { name: "Sullivan & Sullivan Auctioneers", fetch: fetchSullivan },
 ];
 
 interface ExistingLead {

@@ -118,13 +118,15 @@ A lead inherits High or Medium confidence directly from a High- or Medium-tier s
      parser (cheerio) reads the real-estate auction calendar page. Registry book/page is not
      extracted from this source — it only appears inside a linked PDF legal notice, and PDF
      parsing is out of scope for v0.5 (see below), so `registry_ref` is null for pesco.com leads.
-   - **Harmon Law** (harmonlaw.com) — **blocked, not automated**. DNS resolves but every TCP
-     connection attempt (curl and a real headless-Chrome CDP session) timed out from the build
-     environment; the site is unreachable here, not merely slow or scrape-hostile. The fetcher
-     module makes a short-timeout attempt and returns a typed "unreachable, skipped" result so
-     the pipeline logs this plainly on every run instead of silently doing nothing or inventing
-     rows. Retrying from a different network, or finding an alternate calendar mirror, is future
-     work.
+   - **Harmon Law** (harmonlaw.com) — **dropped** (WAY-30: unreachable from every network
+     tried); the stub fetcher was removed in WAY-103.
+   - **Sullivan & Sullivan Auctioneers** (sullivan-auctioneers.com) — **implemented** (WAY-103).
+     Deterministic cheerio parser over the list-view table on the Massachusetts page
+     (`/massachusetts/`), found by header text. Deposit and registry ref are null (they only
+     appear in PDF legal notices). Municipal "Town of …" sales are tagged Tax-title foreclosure.
+     The page has 37 rows with three duplicated auction IDs (Stoughton 21742, New Bedford 22150,
+     Westwood 22071); the parser dedupes by street+town and by auction ID, yielding 34 leads.
+     Under the statewide target area (WAY-104) all 34 are in area.
    - Confirmed via an actual live pipeline run against the production Neon database on
      2026-12-10: 8 real leads stored (5 from Bay State Auction, 3 from pesco.com) across
      Middlesex-area towns (pre-WAY-104 scope) — none of Melrose itself, consistent with the v0 pilot's finding that
