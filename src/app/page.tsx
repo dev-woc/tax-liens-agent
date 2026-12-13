@@ -78,65 +78,129 @@ function money(v: string | null): string {
 function LeadsTable({ rows, sp, sortable }: { rows: LeadRow[]; sp: SP; sortable: boolean }) {
   const sort = one(sp.sort) as SortKey | undefined;
   const dir = one(sp.dir) === "desc" ? "desc" : "asc";
-  const header = (label: string, key?: SortKey) => {
-    if (!key || !sortable) return <th className="px-3 py-2 text-left font-semibold">{label}</th>;
+  // Shared by the desktop table headers and the mobile "Sort by" row.
+  const sortLink = (label: string, key: SortKey) => {
     const active = sort === key;
     const nextDir = active && dir === "asc" ? "desc" : "asc";
     return (
-      <th className="px-3 py-2 text-left font-semibold">
-        <a href={qs(sp, { sort: key, dir: nextDir })} className="hover:underline">
-          {label} {active ? (dir === "asc" ? "▲" : "▼") : <span className="text-slate-300">↕</span>}
-        </a>
-      </th>
+      <a href={qs(sp, { sort: key, dir: nextDir })} className="hover:underline">
+        {label} {active ? (dir === "asc" ? "▲" : "▼") : <span className="text-slate-300">↕</span>}
+      </a>
     );
   };
+  const header = (label: string, key?: SortKey) => {
+    if (!key || !sortable) return <th className="px-3 py-2 text-left font-semibold whitespace-nowrap">{label}</th>;
+    return <th className="px-3 py-2 text-left font-semibold whitespace-nowrap">{sortLink(label, key)}</th>;
+  };
   return (
-    <div className="max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-      <table className="min-w-full text-sm">
-        <thead className="bg-slate-100 text-slate-700">
-          <tr>
-            {header("Address")}
-            {header("Town", "town")}
-            {header("Sale date", "sale_date")}
-            {header("Status", "status")}
-            {header("Confidence", "confidence")}
-            {header("Type")}
-            {header("Deposit")}
-            {header("Registry")}
-            {header("Source")}
-            {header("Last checked")}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {rows.map((l) => (
-            <tr key={l.id} className="align-top hover:bg-slate-50">
-              <td className="px-3 py-2">
-                <div className="font-medium">{streetTown(l.address).replace(`, ${l.town}`, "")}</div>
-                {l.property_type && (
-                  <div className="max-w-md text-xs text-slate-500">{l.property_type}</div>
-                )}
-              </td>
-              <td className="px-3 py-2 whitespace-nowrap">{l.town}</td>
-              <td className="px-3 py-2 whitespace-nowrap">
+    <>
+      {sortable && (
+        <div className="md:hidden mb-3 flex flex-wrap gap-2 text-xs">
+          <span className="text-slate-500">Sort by</span>
+          {sortLink("Town", "town")}
+          {sortLink("Sale date", "sale_date")}
+          {sortLink("Status", "status")}
+          {sortLink("Confidence", "confidence")}
+        </div>
+      )}
+      <ul className="space-y-3 md:hidden">
+        {rows.map((l) => (
+          <li
+            key={l.id}
+            className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 shadow-sm break-words [overflow-wrap:anywhere]"
+          >
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-medium">{streetTown(l.address).replace(`, ${l.town}`, "")}</span>
+              <span className="text-xs text-slate-500">{l.town}</span>
+            </div>
+            {l.property_type && (
+              <div className="line-clamp-2 text-xs text-slate-500" title={l.property_type}>
+                {l.property_type}
+              </div>
+            )}
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <StatusPill s={l.status} />
+              <ConfidenceBadge c={l.confidence} />
+            </div>
+            <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+              <dt className="text-slate-500">Sale date</dt>
+              <dd>
                 {saleDateLabel(l.sale_date)}
-                {l.sale_time && <div className="text-xs text-slate-500">{l.sale_time}</div>}
-              </td>
-              <td className="px-3 py-2"><StatusPill s={l.status} /></td>
-              <td className="px-3 py-2"><ConfidenceBadge c={l.confidence} /></td>
-              <td className="px-3 py-2 text-xs">{l.lead_type}</td>
-              <td className="px-3 py-2 whitespace-nowrap">{money(l.deposit_usd)}</td>
-              <td className="px-3 py-2 text-xs whitespace-nowrap">{l.registry_ref ?? "—"}</td>
-              <td className="px-3 py-2 text-xs">
+                {l.sale_time && <span className="text-slate-500"> · {l.sale_time}</span>}
+              </dd>
+              <dt className="text-slate-500">Deposit</dt>
+              <dd>{money(l.deposit_usd)}</dd>
+              <dt className="text-slate-500">Registry</dt>
+              <dd>{l.registry_ref ?? "—"}</dd>
+              <dt className="text-slate-500">Type</dt>
+              <dd>{l.lead_type}</dd>
+              <dt className="text-slate-500">Source</dt>
+              <dd>
                 <a href={l.source_url} target="_blank" rel="noreferrer" className="text-sky-700 hover:underline">
                   {l.source_name}
                 </a>
-              </td>
-              <td className="px-3 py-2 text-xs whitespace-nowrap text-slate-500">{shortDate(l.last_checked)}</td>
+              </dd>
+              <dt className="text-slate-500">Last checked</dt>
+              <dd className="text-slate-500">{shortDate(l.last_checked)}</dd>
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden md:block max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+        <table className="min-w-full text-sm">
+          <thead className="bg-slate-100 text-slate-700">
+            <tr>
+              {header("Address")}
+              {header("Town", "town")}
+              {header("Sale date", "sale_date")}
+              {header("Status", "status")}
+              {header("Confidence", "confidence")}
+              {header("Type")}
+              {header("Deposit")}
+              {header("Registry")}
+              {header("Source")}
+              {header("Last checked")}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((l) => (
+              <tr key={l.id} className="align-top hover:bg-slate-50">
+                <td className="px-3 py-2 min-w-[14rem]">
+                  <div className="font-medium">{streetTown(l.address).replace(`, ${l.town}`, "")}</div>
+                  {l.property_type && (
+                    <div className="line-clamp-2 text-xs text-slate-500" title={l.property_type}>
+                      {l.property_type}
+                    </div>
+                  )}
+                  {l.property_type && l.property_type.length > 120 && (
+                    <details>
+                      <summary className="cursor-pointer text-xs text-sky-700">more</summary>
+                      <div className="text-xs text-slate-500">{l.property_type}</div>
+                    </details>
+                  )}
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap">{l.town}</td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  {saleDateLabel(l.sale_date)}
+                  {l.sale_time && <div className="text-xs text-slate-500">{l.sale_time}</div>}
+                </td>
+                <td className="px-3 py-2"><StatusPill s={l.status} /></td>
+                <td className="px-3 py-2"><ConfidenceBadge c={l.confidence} /></td>
+                <td className="px-3 py-2 text-xs">{l.lead_type}</td>
+                <td className="px-3 py-2 whitespace-nowrap">{money(l.deposit_usd)}</td>
+                <td className="px-3 py-2 text-xs break-words min-w-[7rem]">{l.registry_ref ?? "—"}</td>
+                <td className="px-3 py-2 text-xs">
+                  <a href={l.source_url} target="_blank" rel="noreferrer" className="text-sky-700 hover:underline">
+                    {l.source_name}
+                  </a>
+                </td>
+                <td className="px-3 py-2 text-xs whitespace-nowrap text-slate-500">{shortDate(l.last_checked)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

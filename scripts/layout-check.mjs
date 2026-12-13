@@ -7,19 +7,25 @@
 // For each URL x viewport width (height 900) this checks:
 //   (a) document.documentElement.scrollWidth <= innerWidth           (all widths)
 //   (b) aside.right <= main.right + 1 and aside.right <= innerWidth  (1280, 1440)
-//   (c) first `main div.overflow-x-auto` scrolls internally          (375)
-//       (scrollWidth > clientWidth), and the wrapper, header, form and
-//       aside rect widths are each <= innerWidth
+//   (c) WAY-193: the table is hidden below md; the `main ul.md:hidden`  (375)
+//       card list is visible, has >= 1 li, every li.right <= innerWidth
+//       and each li has a status pill, confidence badge and a[href];
+//       header, form and aside rect widths are each <= innerWidth
+//   (d) WAY-193: first `tbody td` width >= 200px and every `tbody tr` (1440)
+//       height <= 130px
 // It prints one result line per check:
 //   <PASS|FAIL> <width>px <url> <check-id> <measurements>
 // followed by a summary line. Exit code: 0 = all pass, 1 = any FAIL, 2 = Playwright/Chromium
 // unavailable or the page could not be loaded.
 // The browser always runs headless and screenshots are written to disk, never displayed.
 
-const URLS = ["/", "/?sort=town&dir=asc", "/?status=Upcoming", "/?sort=sale_date&dir=desc"];
+const URLS = ["/", "/?sort=town&dir=asc", "/?status=Upcoming", "/?sort=sale_date&dir=desc", "/?sort=confidence&dir=desc"];
 const WIDTHS = [375, 768, 1280, 1440];
 const HEIGHT = 900;
 const TOL = 1;
+// WAY-193 desktop table shape: address column >= 200px, no row taller than ~6 lines (20px + padding).
+const MIN_ADDR_TD = 200;
+const MAX_ROW_H = 130;
 
 const args = process.argv.slice(2);
 const flag = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -136,6 +142,32 @@ function measure() {
     form: r(document.querySelector("main form")),
     wrap: wrap ? { ...r(wrap), sw: wrap.scrollWidth, cw: wrap.clientWidth } : null,
     rows: document.querySelectorAll("main table tbody tr").length,
+    // WAY-193: mobile card lists (`ul.md:hidden`, one per LeadsTable).
+    cards: (() => {
+      const lists = [...document.querySelectorAll("main ul.md\\:hidden")];
+      const items = lists.flatMap((ul) => [...ul.querySelectorAll(":scope > li")]);
+      const visible = lists.some((ul) => getComputedStyle(ul).display !== "none");
+      let maxRight = 0;
+      const missing = [];
+      items.forEach((li, i) => {
+        maxRight = Math.max(maxRight, Math.round(li.getBoundingClientRect().right));
+        const lacks = [];
+        if (!li.querySelector('span[class*="rounded-full"]')) lacks.push("status-pill");
+        if (!li.querySelector('span[class*="ring-1"]')) lacks.push("confidence-badge");
+        if (!li.querySelector("a[href]")) lacks.push("source-link");
+        if (lacks.length) missing.push(`li#${i}:${lacks.join("+")}`);
+      });
+      return { lists: lists.length, items: items.length, visible, maxRight, missing: missing.slice(0, 5) };
+    })(),
+    // WAY-193: desktop table shape (first table only).
+    table: (() => {
+      const td = document.querySelector("main table tbody td");
+      const trs = [...document.querySelectorAll("main table tbody tr")];
+      return {
+        firstTdWidth: td ? Math.round(td.getBoundingClientRect().width) : null,
+        maxRowHeight: trs.reduce((m, tr) => Math.max(m, Math.round(tr.getBoundingClientRect().height)), 0),
+      };
+    })(),
     offenders: offenders.slice(0, 10),
   };
 }
@@ -155,13 +187,26 @@ function evaluate(width, url, m) {
       );
     }
   }
+  if (width === 1440) {
+    const t = m.table;
+    add(
+      t.firstTdWidth !== null && t.firstTdWidth >= MIN_ADDR_TD,
+      "d:addr-td-width",
+      t.firstTdWidth === null ? "no `main table tbody td` (seed the fixture)" : `width=${t.firstTdWidth} min=${MIN_ADDR_TD}`,
+    );
+    add(t.maxRowHeight > 0 && t.maxRowHeight <= MAX_ROW_H, "d:row-height", `maxRowHeight=${t.maxRowHeight} max=${MAX_ROW_H}`);
+  }
   if (width === 375) {
-    if (!m.wrap) {
-      add(false, "c:table-scrolls", "no `main div.overflow-x-auto` (is the leads table empty? seed the fixture)");
-    } else {
-      add(m.wrap.sw > m.wrap.cw, "c:table-scrolls", `wrapper scrollWidth=${m.wrap.sw} clientWidth=${m.wrap.cw}`);
-    }
-    for (const k of ["wrap", "header", "form", "aside"]) {
+    // WAY-193: below md the table wrapper is display:none and a card list replaces it, so the
+    // old c:table-scrolls / c:wrap-width checks no longer apply.
+    const c = m.cards;
+    add(
+      c.visible && c.items > 0 && c.maxRight <= m.iw + TOL && c.missing.length === 0,
+      "c:cards",
+      `lists=${c.lists} visible=${c.visible} items=${c.items} maxRight=${c.maxRight} innerWidth=${m.iw}` +
+        (c.missing.length ? ` missing=${c.missing.join(",")}` : ""),
+    );
+    for (const k of ["header", "form", "aside"]) {
       const el = m[k];
       add(!!el && el.width <= m.iw, `c:${k}-width`, el ? `width=${el.width} innerWidth=${m.iw}` : "element missing");
     }

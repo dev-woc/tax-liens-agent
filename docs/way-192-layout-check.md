@@ -16,8 +16,14 @@ at each viewport width 375, 768, 1280 and 1440 (height 900):
 |---|---|---|
 | `a:doc-scrollWidth` | all | `document.documentElement.scrollWidth <= innerWidth` |
 | `b:aside-in-main` | 1280, 1440 | `aside.right <= main.right + 1` and `aside.right <= innerWidth + 1` |
-| `c:table-scrolls` | 375 | first `main div.overflow-x-auto` has `scrollWidth > clientWidth` (scrolls internally) |
-| `c:{wrap,header,form,aside}-width` | 375 | rect width of the wrapper / `header` / `form` / `aside` `<= innerWidth` |
+| `c:cards` | 375 | (WAY-193) the table wrapper is `hidden md:block`; the `main ul.md:hidden` card list is visible, has ≥ 1 `li`, every `li.right <= innerWidth + 1`, and each `li` has a status pill, confidence badge and `a[href]` |
+| `c:{header,form,aside}-width` | 375 | rect width of `header` / `form` / `aside` `<= innerWidth` |
+| `d:addr-td-width` | 1440 | (WAY-193) first `main table tbody td` width `>= 200px` |
+| `d:row-height` | 1440 | (WAY-193) every `main table tbody tr` height `<= 130px` |
+
+WAY-193 replaced the 375px `c:table-scrolls` and `c:wrap-width` checks: below `md` the
+table is now `display:none` in favour of a card list, so the wrapper measures 0×0. The URL list
+also gained `/?sort=confidence&dir=desc`. The results below are the original WAY-192 run.
 
 Result line format: `<PASS|FAIL> <width>px <url> <check-id> <measurements>`, then
 `SUMMARY <PASS|FAIL> n/total ...`. On a failure it also prints `OFFENDERS` blocks: up to 10
