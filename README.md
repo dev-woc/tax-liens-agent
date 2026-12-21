@@ -16,6 +16,12 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+### Database setup
+
+Set `DATABASE_URL` (or `POSTGRES_URL`), then run `npm run db:migrate` to create the schema and
+`npm run pipeline` to populate it with leads. Without a configured database, the dashboard
+shows a friendly "temporarily unavailable" message instead of the leads table.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

@@ -2,6 +2,7 @@
 // string (?sort=town&dir=asc&town=Malden&status=Upcoming), so every view is linkable and no
 // client JS is needed.
 import { Suspense } from "react";
+import Link from "next/link";
 import { databaseUrl } from "@/lib/db";
 import { describeChange, saleDateLabel, shortDate, streetTown } from "@/lib/format";
 import { lastRun, listLeads, recentHistory } from "@/lib/queries";
@@ -209,7 +210,7 @@ function WhatChanged({ rows }: { rows: StatusHistoryRow[] }) {
     <aside className="min-w-0 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <h2 className="mb-2 text-base font-semibold">What changed</h2>
       {rows.length === 0 ? (
-        <p className="text-sm text-slate-500">No recorded changes yet — run the pipeline.</p>
+        <p className="text-sm text-slate-500">No changes recorded since the last check.</p>
       ) : (
         <ul className="space-y-1.5 text-sm break-words [overflow-wrap:anywhere]">
           {rows.map((h) => (
@@ -218,6 +219,20 @@ function WhatChanged({ rows }: { rows: StatusHistoryRow[] }) {
         </ul>
       )}
     </aside>
+  );
+}
+
+function Unavailable({ retry }: { retry?: boolean }) {
+  return (
+    <main className="mx-auto w-full min-w-0 max-w-3xl p-8">
+      <h1 className="text-xl font-bold break-words">Leads are temporarily unavailable</h1>
+      <p className="mt-2 text-slate-600 [overflow-wrap:anywhere]">Please try again shortly.</p>
+      {retry && (
+        <p className="mt-4">
+          <Link href="/" className="text-sky-700 hover:underline">Retry</Link>
+        </p>
+      )}
+    </main>
   );
 }
 
@@ -234,15 +249,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
 
   if (!databaseUrl()) {
-    return (
-      <main className="mx-auto w-full min-w-0 max-w-3xl p-8">
-        <h1 className="text-xl font-bold break-words">Database not configured</h1>
-        <p className="mt-2 text-slate-600 [overflow-wrap:anywhere]">
-          Set <code>DATABASE_URL</code> or <code>POSTGRES_URL</code>, run <code>npm run db:migrate</code>, then{" "}
-          <code>npm run pipeline</code>. See README.md.
-        </p>
-      </main>
-    );
+    console.error("[dashboard] database URL not configured");
+    return <Unavailable />;
   }
 
   let leads: LeadRow[];
@@ -251,13 +259,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
   try {
     [leads, history, run] = await Promise.all([listLeads(), recentHistory(15), lastRun()]);
   } catch (err) {
-    return (
-      <main className="mx-auto w-full min-w-0 max-w-3xl p-8">
-        <h1 className="text-xl font-bold break-words">Could not load leads</h1>
-        <pre className="mt-2 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm text-rose-700">{(err as Error).message}</pre>
-        <p className="mt-2 text-slate-600 [overflow-wrap:anywhere]">Has <code>npm run db:migrate</code> been run against this database?</p>
-      </main>
-    );
+    console.error("[dashboard] failed to load leads", err);
+    return <Unavailable retry />;
   }
 
   const townFilter = one(sp.town);
@@ -286,9 +289,9 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
         </p>
         <p className="mt-1 text-xs text-slate-500">
           {run
-            ? `Last pipeline run: ${new Date(run.started_at).toLocaleString("en-US", { timeZone: "America/New_York" })} ET${run.finished_at ? "" : " (did not finish)"}`
-            : "The pipeline has not run yet."}{" "}
-          · <a className="text-sky-700 hover:underline" href="/api/digest">Weekly digest (markdown)</a>
+            ? `Last updated: ${new Date(run.started_at).toLocaleString("en-US", { timeZone: "America/New_York" })} ET${run.finished_at ? "" : " (did not finish)"}`
+            : "Not updated yet."}{" "}
+          · <a className="text-sky-700 hover:underline" href="/digest">Weekly digest</a>
         </p>
       </header>
 
@@ -331,7 +334,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
           {main.length === 0 ? (
             <p className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
               {leads.length === 0
-                ? "No leads recorded yet. Either the pipeline has not run, or the sources currently list nothing in this area."
+                ? "No leads recorded yet. The sources currently list nothing in this area."
                 : "No leads match these filters."}
             </p>
           ) : (
@@ -341,15 +344,15 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
         <WhatChanged rows={history} />
       </div>
 
-      <section className="min-w-0 space-y-2 border-t-4 border-dashed border-rose-200 pt-4">
-        <h2 className="text-lg font-semibold text-rose-900">Unverified leads ({unverified.length})</h2>
-        <p className="text-xs text-slate-600">
-          Low-confidence leads not yet corroborated by a High-tier source (address + date, or address + registry
-          reference). Shown for reference only — not merged into the table above. v0.5 has no Low-tier sources, so
-          this is expected to be empty.
-        </p>
-        {unverified.length > 0 && <LeadsTable rows={unverified} sp={sp} sortable={false} />}
-      </section>
+      {unverified.length > 0 && (
+        <section className="min-w-0 space-y-2 border-t-4 border-dashed border-rose-200 pt-4">
+          <h2 className="text-lg font-semibold text-rose-900">Unverified leads ({unverified.length})</h2>
+          <p className="text-xs text-slate-600">
+            Low-confidence leads not yet confirmed by a primary source. Shown for reference only.
+          </p>
+          <LeadsTable rows={unverified} sp={sp} sortable={false} />
+        </section>
+      )}
 
       <footer className="pb-6 text-xs text-slate-500">
         Leads only — not title or legal clearance. Confirm at the registry before bidding.

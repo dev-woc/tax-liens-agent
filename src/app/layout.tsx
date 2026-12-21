@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Distressed Property Leads — Massachusetts",
-  description: "Tax-lien and foreclosure deal-sourcing agent (v0.5)",
+  description: "Tax-lien and foreclosure deal-sourcing leads for Massachusetts",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
