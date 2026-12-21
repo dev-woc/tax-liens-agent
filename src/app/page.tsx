@@ -3,7 +3,9 @@
 // client JS is needed.
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { databaseUrl } from "@/lib/db";
+import { normalizeParams, qs, type SP } from "@/lib/dashboard-params";
 import { describeChange, saleDateLabel, shortDate, streetTown } from "@/lib/format";
 import { lastRun, listLeads, recentHistory } from "@/lib/queries";
 import type { Confidence, LeadRow, LeadStatus, StatusHistoryRow } from "@/lib/types";
@@ -11,17 +13,17 @@ import type { Confidence, LeadRow, LeadStatus, StatusHistoryRow } from "@/lib/ty
 const STATUSES: LeadStatus[] = ["Upcoming", "Postponed", "Cancelled", "Closed", "Listed"];
 const SORT_KEYS = ["town", "status", "confidence", "sale_date"] as const;
 type SortKey = (typeof SORT_KEYS)[number];
+const SORT_LABELS: Record<SortKey, string> = {
+  town: "Town",
+  sale_date: "Sale date",
+  status: "Status",
+  confidence: "Confidence",
+};
 
 const CONF_RANK: Record<Confidence, number> = { High: 0, Medium: 1, Low: 2 };
 const STATUS_RANK: Record<LeadStatus, number> = {
   Upcoming: 0, Postponed: 1, Cancelled: 2, Closed: 3, Listed: 4, Unverified: 5,
 };
-
-type SP = { [key: string]: string | string[] | undefined };
-
-function one(v: string | string[] | undefined): string | undefined {
-  return Array.isArray(v) ? v[0] : v;
-}
 
 function compare(a: LeadRow, b: LeadRow, key: SortKey): number {
   switch (key) {
@@ -38,16 +40,6 @@ function compare(a: LeadRow, b: LeadRow, key: SortKey): number {
       if (!b.sale_date) return -1;
       return a.sale_date.localeCompare(b.sale_date);
   }
-}
-
-function qs(base: SP, patch: Record<string, string | undefined>): string {
-  const p = new URLSearchParams();
-  for (const [k, v] of Object.entries({ ...base, ...patch })) {
-    const val = one(v as string | string[] | undefined);
-    if (val) p.set(k, val);
-  }
-  const s = p.toString();
-  return s ? `/?${s}` : "/";
 }
 
 function ConfidenceBadge({ c }: { c: Confidence }) {
@@ -76,27 +68,56 @@ function money(v: string | null): string {
   return v === null ? "—" : `$${Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 }
 
-function LeadsTable({ rows, sp, sortable }: { rows: LeadRow[]; sp: SP; sortable: boolean }) {
-  const sort = one(sp.sort) as SortKey | undefined;
-  const dir = one(sp.dir) === "desc" ? "desc" : "asc";
+function LeadsTable({
+  rows,
+  sp,
+  sortable,
+  sort,
+  dir,
+}: {
+  rows: LeadRow[];
+  sp: SP;
+  sortable: boolean;
+  sort: SortKey;
+  dir: "asc" | "desc";
+}) {
   // Shared by the desktop table headers and the mobile "Sort by" row.
   const sortLink = (label: string, key: SortKey) => {
     const active = sort === key;
     const nextDir = active && dir === "asc" ? "desc" : "asc";
+    const href = qs(sp, { sort: key, dir: nextDir });
     return (
-      <a href={qs(sp, { sort: key, dir: nextDir })} className="hover:underline">
-        {label} {active ? (dir === "asc" ? "▲" : "▼") : <span className="text-slate-300">↕</span>}
+      <a href={href} className="inline-flex items-center gap-1 min-h-6 py-1 hover:underline">
+        {label}{" "}
+        {active ? (
+          dir === "asc" ? (
+            <span aria-hidden="true">▲</span>
+          ) : (
+            <span aria-hidden="true">▼</span>
+          )
+        ) : (
+          <span aria-hidden="true" className="text-slate-400">↕</span>
+        )}
+        <span className="sr-only">, sort by {label} {nextDir === "asc" ? "ascending" : "descending"}</span>
       </a>
     );
   };
   const header = (label: string, key?: SortKey) => {
-    if (!key || !sortable) return <th className="px-3 py-2 text-left font-semibold whitespace-nowrap">{label}</th>;
-    return <th className="px-3 py-2 text-left font-semibold whitespace-nowrap">{sortLink(label, key)}</th>;
+    if (!key || !sortable) return <th scope="col" className="px-3 py-2 text-left font-semibold whitespace-nowrap">{label}</th>;
+    return (
+      <th
+        scope="col"
+        aria-sort={sort === key ? (dir === "asc" ? "ascending" : "descending") : "none"}
+        className="px-3 py-2 text-left font-semibold whitespace-nowrap"
+      >
+        {sortLink(label, key)}
+      </th>
+    );
   };
   return (
     <>
       {sortable && (
-        <div className="md:hidden mb-3 flex flex-wrap gap-2 text-xs">
+        <div className="md:hidden mb-3 flex flex-wrap items-center gap-2 text-xs">
           <span className="text-slate-500">Sort by</span>
           {sortLink("Town", "town")}
           {sortLink("Sale date", "sale_date")}
@@ -137,7 +158,12 @@ function LeadsTable({ rows, sp, sortable }: { rows: LeadRow[]; sp: SP; sortable:
               <dd>{l.lead_type}</dd>
               <dt className="text-slate-500">Source</dt>
               <dd>
-                <a href={l.source_url} target="_blank" rel="noreferrer" className="text-sky-700 hover:underline">
+                <a
+                  href={l.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-6 items-center py-1 text-sky-700 hover:underline"
+                >
                   {l.source_name}
                 </a>
               </dd>
@@ -149,6 +175,11 @@ function LeadsTable({ rows, sp, sortable }: { rows: LeadRow[]; sp: SP; sortable:
       </ul>
       <div className="hidden md:block max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
         <table className="min-w-full text-sm">
+          <caption className="sr-only">
+            {sortable
+              ? `Verified leads, sorted by ${SORT_LABELS[sort]} ${dir === "asc" ? "ascending" : "descending"}`
+              : "Unverified leads"}
+          </caption>
           <thead className="bg-slate-100 text-slate-700">
             <tr>
               {header("Address")}
@@ -263,10 +294,17 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
     return <Unavailable retry />;
   }
 
-  const townFilter = one(sp.town);
-  const statusFilter = one(sp.status);
-  const sort = (SORT_KEYS as readonly string[]).includes(one(sp.sort) ?? "") ? (one(sp.sort) as SortKey) : "sale_date";
-  const dir = one(sp.dir) === "desc" ? -1 : 1;
+  const towns = [...new Set(leads.map((l) => l.town))].sort();
+
+  const normalized = normalizeParams(sp, { towns, statuses: STATUSES, sortKeys: SORT_KEYS });
+  if (normalized.needsRedirect) {
+    redirect(normalized.cleanedQuery);
+  }
+
+  const townFilter = normalized.town;
+  const statusFilter = normalized.status;
+  const sort = (normalized.sort as SortKey | undefined) ?? "sale_date";
+  const dir = normalized.dir ?? "asc";
 
   // PRD: unverified leads are shown separately, never merged into the main table.
   const isUnverified = (l: LeadRow) => l.status === "Unverified" || l.confidence === "Low";
@@ -274,10 +312,8 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
     .filter((l) => !isUnverified(l))
     .filter((l) => !townFilter || l.town === townFilter)
     .filter((l) => !statusFilter || l.status === statusFilter)
-    .sort((a, b) => dir * compare(a, b, sort));
+    .sort((a, b) => (dir === "desc" ? -1 : 1) * compare(a, b, sort));
   const unverified = leads.filter(isUnverified);
-
-  const towns = [...new Set(leads.map((l) => l.town))].sort();
 
   return (
     <main className="mx-auto w-full min-w-0 max-w-7xl space-y-6 p-6">
@@ -291,7 +327,10 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
           {run
             ? `Last updated: ${new Date(run.started_at).toLocaleString("en-US", { timeZone: "America/New_York" })} ET${run.finished_at ? "" : " (did not finish)"}`
             : "Not updated yet."}{" "}
-          · <a className="text-sky-700 hover:underline" href="/digest">Weekly digest</a>
+          ·{" "}
+          <a className="inline-flex min-h-6 items-center py-1 text-sky-700 hover:underline" href="/digest">
+            Weekly digest
+          </a>
         </p>
       </header>
 
@@ -314,13 +353,16 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
             ))}
           </select>
         </label>
-        <input type="hidden" name="sort" value={one(sp.sort) ?? ""} />
-        <input type="hidden" name="dir" value={one(sp.dir) ?? ""} />
+        {normalized.sort && <input type="hidden" name="sort" value={normalized.sort} />}
+        {normalized.dir && <input type="hidden" name="dir" value={normalized.dir} />}
         <button type="submit" className="rounded bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-slate-700">
           Apply
         </button>
         {(townFilter || statusFilter) && (
-          <a href={qs(sp, { town: undefined, status: undefined })} className="text-sky-700 hover:underline">
+          <a
+            href={qs(sp, { town: undefined, status: undefined })}
+            className="inline-flex min-h-6 items-center py-1 text-sky-700 hover:underline"
+          >
             Clear filters
           </a>
         )}
@@ -338,7 +380,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
                 : "No leads match these filters."}
             </p>
           ) : (
-            <LeadsTable rows={main} sp={sp} sortable />
+            <LeadsTable rows={main} sp={sp} sortable sort={sort} dir={dir} />
           )}
         </section>
         <WhatChanged rows={history} />
@@ -350,7 +392,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<SP> }) {
           <p className="text-xs text-slate-600">
             Low-confidence leads not yet confirmed by a primary source. Shown for reference only.
           </p>
-          <LeadsTable rows={unverified} sp={sp} sortable={false} />
+          <LeadsTable rows={unverified} sp={sp} sortable={false} sort={sort} dir={dir} />
         </section>
       )}
 
